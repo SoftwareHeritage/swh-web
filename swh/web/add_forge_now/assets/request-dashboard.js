@@ -132,7 +132,7 @@ function contactForgeAdmin(event) {
     emailText = encodeURIComponent(initialEmailTemplate({forgeUrl, forgeAdmin}).trim().replace(/\n/g, '\r\n'));
   }
   if (forgeRequest.status === 'FIRST_ORIGIN_LOADED') {
-    emailText = encodeURIComponent(successEmailTemplate({forgeUrlEnc}).trim().replace(/\n/g, '\r\n'));
+    emailText = encodeURIComponent(successEmailTemplate({forgeUrl, forgeUrlEnc, forgeAdmin}).trim().replace(/\n/g, '\r\n'));
   }
   const w = window.open('', '_blank', '', true);
   w.location.href = `mailto:${mailTo}?Cc=${mailCc}&Reply-To=${mailReply}&Mail-Reply-To=${mailReply}&Mail-Followup-To=${mailReply}&Subject=${subject}&body=${emailText}`;

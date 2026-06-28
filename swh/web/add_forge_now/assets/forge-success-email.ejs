@@ -1,18 +1,19 @@
 <%#
-  Copyright (C) 2023  The Software Heritage developers
+  Copyright (C) 2023-2026  The Software Heritage developers
   See the AUTHORS file at the top-level directory of this distribution
   License: GNU Affero General Public License version 3, or any later version
   See top-level LICENSE file for more information
 %>
 
-Dear forge administrator,
+Hello <%= forgeAdmin %>,
 
-We are happy to announce to you that your forge is now successfully
-archived.
+Your code site has now been successfully archived.
 
-The forge repositories are now available in the archive :
-https://archive.softwareheritage.org/browse/search/?q=<%= forgeUrlEnc %>&with_visit=true&with_content=true
+<%= forgeUrl %>
+
+The repositories are now available for browsing:
+
+https://archive.softwareheritage.org/browse/search/?q=<%= forgeUrlEnc %>
 
 Kind regards,
-
 The Software Heritage team
