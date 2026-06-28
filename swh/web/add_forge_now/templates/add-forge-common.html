@@ -1,7 +1,7 @@
 {% extends "layout.html" %}
 
 {% comment %}
-Copyright (C) 2022-2023  The Software Heritage developers
+Copyright (C) 2022-2026  The Software Heritage developers
 See the AUTHORS file at the top-level directory of this distribution
 License: GNU Affero General Public License version 3, or any later version
 See top-level LICENSE file for more information
@@ -33,11 +33,11 @@ See top-level LICENSE file for more information
       If you submit an Add Forge Now request, please avoid submitting the forge
       repositories at the same time in <a href="{% url 'origin-save' %}">Save Code
       Now</a>, which is designed for the punctual archival of single repositories.
-      We process regularly the Add Forge Now requests, ensuring they will be
-      processed rapidly.
+      Add Forge Now requests will be processed regularly but will take time to handle
+      due to the amount of requests, moderator availability and forge admin response times.
       If there is a strong deadline due to a risk of source code loss (forge to be
       closed soon for example), please mention it explicitly in your submission
-      message, so that we will prioritize your request.
+      message, and also contact us so that we will prioritize your request.
     </p>
     {% if not user.is_authenticated %}
       <p>
