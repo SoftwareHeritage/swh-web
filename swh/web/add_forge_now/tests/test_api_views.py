@@ -78,6 +78,15 @@ ADD_FORGE_DATA_FORGE5: Dict = {
     "submitter_forward_username": "off",
 }
 
+ADD_FORGE_DATA_FORGE_EMPTY_NAME: Dict = {
+    "forge_type": "gitlab",
+    "forge_url": "https://gitlab.example.org/",
+    "forge_contact_name": "",
+    "forge_contact_email": "admin@example.org",
+    "forge_contact_comment": "empty forge admin contact email name",
+    "submitter_forward_username": True,
+}
+
 
 def inbound_email_for_pk(pk: int) -> str:
     """Check that the inbound email matches the one expected for the given pk"""
@@ -96,6 +105,7 @@ def inbound_email_for_pk(pk: int) -> str:
         ADD_FORGE_DATA_FORGE2,
         ADD_FORGE_DATA_FORGE3,
         ADD_FORGE_DATA_FORGE4,
+        ADD_FORGE_DATA_FORGE_EMPTY_NAME,
     ],
 )
 def test_add_forge_request_create_success_post(

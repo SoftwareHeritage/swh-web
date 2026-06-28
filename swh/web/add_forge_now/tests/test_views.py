@@ -242,7 +242,7 @@ def test_create_add_forge_now_request_missing_form_data(client, regular_user):
         data=urlencode({"forge_type": "foo"}),
         status_code=400,
     )
-    assert_contains(resp, "This field is required", count=3, status_code=400)
+    assert_contains(resp, "This field is required", count=1, status_code=400)
 
 
 @pytest.mark.django_db(transaction=True)
@@ -281,6 +281,27 @@ def test_create_add_forge_now_request_valid(client, regular_user):
                 "forge_url": "https://gitlab.example.org",
                 "forge_contact_email": "jonhdoe@example.org",
                 "forge_contact_name": "John Doe",
+            }
+        ),
+        status_code=200,
+    )
+    assert_contains(resp, "Your request has been submitted")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_create_add_forge_now_request_valid_no_contact(client, regular_user):
+    client.force_login(regular_user)
+    url = reverse("forge-add-create")
+    resp = check_http_post_response(
+        client,
+        url,
+        request_content_type="application/x-www-form-urlencoded",
+        data=urlencode(
+            {
+                "forge_type": "gitlab",
+                "forge_url": "https://gitlab.example.org",
+                "forge_contact_name": "",
+                "forge_contact_email": "",
             }
         ),
         status_code=200,

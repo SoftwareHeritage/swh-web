@@ -122,7 +122,8 @@ function contactForgeAdmin(event) {
   const mailReply = encodeURIComponent($('#contactForgeAdmin').attr('emailReply'));
   const subject = encodeURIComponent($('#contactForgeAdmin').attr('emailSubject'));
   const forgeAdminName = forgeRequest.forge_contact_name;
-  const forgeAdmin = forgeAdminName;
+  const forgeAdminDomain = `${forgeRequest.forge_domain} admin`;
+  const forgeAdmin = forgeAdminName ?? forgeAdminDomain;
   const forgeUrl = forgeRequest.forge_url;
   const forgeUrlEnc = encodeURIComponent(forgeUrl);
   // select email template according to the status:

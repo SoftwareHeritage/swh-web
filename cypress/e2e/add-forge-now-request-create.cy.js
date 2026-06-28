@@ -10,8 +10,12 @@ function populateForm(type, url, contact, email, consent, comment) {
   if (url) {
     cy.get('#swh-input-forge-url').clear().type(url);
   }
-  cy.get('#swh-input-forge-contact-name').clear().type(contact);
-  cy.get('#swh-input-forge-contact-email').clear().type(email);
+  if (contact) {
+    cy.get('#swh-input-forge-contact-name').clear().type(contact);
+  }
+  if (email) {
+    cy.get('#swh-input-forge-contact-email').clear().type(email);
+  }
   if (comment) {
     cy.get('#swh-input-forge-comment').clear().type(comment);
   }
@@ -314,6 +318,21 @@ describe('Test add-forge-request creation', function() {
     cy.get('#add-forge-request-browse')
       .should('be.visible')
       .should('contain', 'Pending');
+  });
+
+  it('should show success for no contact', function() {
+    cy.userLogin();
+    cy.visit(this.addForgeNowUrl);
+
+    populateForm('gitlab', 'https://gitlab.nocontact.example.com/', '', '', 'on', '');
+
+    // Disable checking if the example GitLab has public repos
+    cy.get('#swh-input-forge-validate').invoke('val', 'off');
+
+    submitForm(this);
+
+    cy.get('#userMessage')
+      .should('have.class', 'text-bg-success');
   });
 
   it('should show error message on conflict', function() {

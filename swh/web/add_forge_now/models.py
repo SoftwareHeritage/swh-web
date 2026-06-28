@@ -1,4 +1,4 @@
-# Copyright (C) 2022  The Software Heritage developers
+# Copyright (C) 2022-2026  The Software Heritage developers
 # See the AUTHORS file at the top-level directory of this distribution
 # License: GNU Affero General Public License version 3, or any later version
 # See top-level LICENSE file for more information
@@ -123,8 +123,8 @@ class Request(models.Model):
     # FIXME: shall we do create a user model inside the webapp instead?
     forge_type = models.TextField()
     forge_url = models.URLField()
-    forge_contact_email = models.EmailField()
-    forge_contact_name = models.TextField()
+    forge_contact_email = models.EmailField(blank=True)
+    forge_contact_name = models.TextField(blank=True)
     forge_contact_comment = models.TextField(
         blank=True,
         default="",
