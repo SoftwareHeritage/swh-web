@@ -85,6 +85,7 @@ class RequestActorRole(enum.Enum):
     SUBMITTER = "submitter"
     FORGE_ADMIN = "forge admin"
     EMAIL = "email"
+    PIPELINE = "pipeline"
 
     @classmethod
     def choices(cls):
@@ -132,6 +133,7 @@ class Request(models.Model):
 
     last_moderator = models.TextField(default="None")
     last_modified_date = models.DateTimeField(null=True)
+    issue_id = models.PositiveIntegerField(blank=True, null=True)
 
     class Meta:
         app_label = APP_LABEL

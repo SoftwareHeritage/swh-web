@@ -139,6 +139,7 @@ describe('Test "Add Forge Now" moderation listing', function() {
           'forge_contact_name': 'Admin',
           'last_modified_date': '2022-09-22T05:31:47.576000Z',
           'last_moderator': 'foo@softwareheritage.org',
+          'issue_id': null,
         },
       ],
     }}).as('addForgeRequestsList');

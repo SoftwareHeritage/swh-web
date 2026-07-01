@@ -10,7 +10,7 @@ from requests import post
 from swh.web.config import get_config
 
 
-def trigger_request_processing_pipeline(id, forge_type, forge_url):
+def trigger_request_processing_pipeline(id, forge_type, forge_url, issue_id):
     request_id = id
     lister_type = forge_type
     instance_name = urlparse(forge_url).netloc
@@ -30,6 +30,9 @@ def trigger_request_processing_pipeline(id, forge_type, forge_url):
             "variables[INSTANCE_NAME]": instance_name,
             "variables[REQUEST_ID]": request_id,
         }
+
+        if issue_id:
+            data["variables[ISSUE_ID]"] = issue_id
 
         response = post(
             pipeline_trigger_url,

@@ -389,3 +389,5 @@ BOOTSTRAP5 = {
         "default": "swh.web.utils.bootstrap.CustomValidationClassFieldRenderer",
     },
 }
+
+AFN_ADD_PRODUCTION_GITLAB_ISSUE_IDS = False

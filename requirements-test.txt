@@ -9,6 +9,7 @@ pytest >= 8.1
 pytest-django >= 4.13.0
 pytest-mock
 pytest-postgresql
+python-gitlab
 requests-mock != 1.9.0, != 1.9.1
 swh.core[http] >= 4.6.2
 swh.graph >= 5.1.1

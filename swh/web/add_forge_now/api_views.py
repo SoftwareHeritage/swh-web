@@ -10,7 +10,7 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.forms import CharField, ModelForm
+from django.forms import CharField, IntegerField, ModelForm
 from django.http import HttpResponseBadRequest
 from django.http.request import HttpRequest
 from django.http.response import HttpResponse, HttpResponseForbidden
@@ -58,6 +58,11 @@ class AddForgeNowRequestHistoryForm(ModelForm):
         required=False,
     )
 
+    issue_id = IntegerField(
+        min_value=1,
+        required=False,
+    )
+
     class Meta:
         model = AddForgeNowRequestHistory
         fields = ("text", "new_status")
@@ -77,7 +82,14 @@ class AddForgeNowRequestPublicSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = AddForgeRequest
-        fields = ("id", "forge_url", "forge_type", "status", "submission_date")
+        fields = (
+            "id",
+            "forge_url",
+            "forge_type",
+            "status",
+            "submission_date",
+            "issue_id",
+        )
 
 
 class AddForgeNowRequestHistorySerializer(serializers.ModelSerializer):
@@ -219,6 +231,7 @@ def api_add_forge_request_update(
 
         :<json string text: comment about new request status
         :<json string new_status: the new request status
+        :<json int issue_id: the new GitLab issue ID
 
         :statuscode 200: request successfully updated
         :statuscode 400: missing or invalid field values
@@ -276,6 +289,14 @@ def api_add_forge_request_update(
 
     _block_while_testing()
 
+    issue_id = form["issue_id"].value()
+    if issue_id is None:
+        issue_id = add_forge_request.issue_id
+    elif request.user.has_perm(ADD_FORGE_PIPELINE_PERMISSION):
+        add_forge_request.issue_id = issue_id
+    else:
+        return HttpResponseForbidden("You not do not have update access")
+
     request_history.actor = request.user.username
     request_history.actor_role = actor_role
     form.save(commit=False)
@@ -294,7 +315,7 @@ def api_add_forge_request_update(
         request_history.new_status == "ACCEPTED"
         and add_forge_request.status in former_status
     ):
-        trigger_request_processing_pipeline(request_id, forge_type, forge_url)
+        trigger_request_processing_pipeline(request_id, forge_type, forge_url, issue_id)
 
     if request_history.new_status is not None:
         add_forge_request.status = request_history.new_status

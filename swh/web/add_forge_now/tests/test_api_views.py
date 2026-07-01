@@ -131,6 +131,7 @@ def test_add_forge_request_create_success_post(
         "last_modified_date": resp.data["last_modified_date"],
         "inbound_email_address": inbound_email_for_pk(resp.data["id"]),
         "forge_domain": urlparse(add_forge_data["forge_url"]).netloc,
+        "issue_id": None,
     }
 
     assert date_before < iso8601.parse_date(resp.data["submission_date"]) < date_after
@@ -169,6 +170,7 @@ def test_add_forge_request_create_success_form_encoded(client, regular_user):
         "last_modified_date": resp.data["last_modified_date"],
         "inbound_email_address": inbound_email_for_pk(resp.data["id"]),
         "forge_domain": urlparse(ADD_FORGE_DATA_FORGE1["forge_url"]).netloc,
+        "issue_id": None,
     }
 
     assert date_before < iso8601.parse_date(resp.data["submission_date"]) < date_after
@@ -371,6 +373,7 @@ def test_add_forge_request_list_anonymous(api_client, regular_user):
         "status": "PENDING",
         "submission_date": resp.data[0]["submission_date"],
         "id": resp.data[0]["id"],
+        "issue_id": None,
     }
 
     assert resp.data == [add_forge_request]
@@ -385,6 +388,7 @@ def test_add_forge_request_list_anonymous(api_client, regular_user):
         "status": "PENDING",
         "submission_date": resp.data[0]["submission_date"],
         "id": resp.data[0]["id"],
+        "issue_id": None,
     }
 
     assert resp.data == [other_forge_request, add_forge_request]
@@ -413,6 +417,7 @@ def test_add_forge_request_list_moderator(
         "id": resp.data[1]["id"],
         "inbound_email_address": inbound_email_for_pk(resp.data[1]["id"]),
         "forge_domain": urlparse(ADD_FORGE_DATA_FORGE1["forge_url"]).netloc,
+        "issue_id": None,
     }
 
     other_forge_request = {
@@ -426,6 +431,7 @@ def test_add_forge_request_list_moderator(
         "id": resp.data[0]["id"],
         "inbound_email_address": inbound_email_for_pk(resp.data[0]["id"]),
         "forge_domain": urlparse(ADD_FORGE_DATA_FORGE2["forge_url"]).netloc,
+        "issue_id": None,
     }
 
     assert resp.data == [other_forge_request, add_forge_request]
@@ -511,6 +517,7 @@ def test_add_forge_request_get(api_client, regular_user, add_forge_moderator):
             "id": request["id"],
             "status": "WAITING_FOR_FEEDBACK",
             "submission_date": submission_date,
+            "issue_id": None,
         },
         "history": [
             {
@@ -562,6 +569,7 @@ def test_add_forge_request_get_moderator(api_client, regular_user, add_forge_mod
             "last_modified_date": resp.data["history"][1]["date"],
             "inbound_email_address": inbound_email_for_pk(request["id"]),
             "forge_domain": urlparse(ADD_FORGE_DATA_FORGE1["forge_url"]).netloc,
+            "issue_id": None,
         },
         "history": [
             {
@@ -651,9 +659,19 @@ def test_add_forge_request_get_invalid(api_client):
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("success", [True, False], ids=["success", "failure"])
+@pytest.mark.parametrize("issue_id", [None, 1234])
 def test_add_forge_request_update_gitlab_pipeline_trigger(
-    api_client, regular_user, add_forge_moderator, requests_mock, mocker, success
+    api_client,
+    regular_user,
+    add_forge_moderator,
+    pipeline_user,
+    requests_mock,
+    mocker,
+    success,
+    issue_id,
 ):
+    form_encoded = "application/x-www-form-urlencoded"
+
     trigger_url = (
         "https://gitlab.softwareheritage.org/api/v4/projects/xyz/trigger/pipeline"
     )
@@ -676,8 +694,10 @@ def test_add_forge_request_update_gitlab_pipeline_trigger(
 
     request = create_add_forge_request(api_client, regular_user).data
 
+    id = request["id"]
+
     api_client.force_login(add_forge_moderator)
-    url = reverse("api-1-add-forge-request-update", url_args={"id": request["id"]})
+    url = reverse("api-1-add-forge-request-update", url_args={"id": id})
 
     check_api_post_response(
         api_client,
@@ -693,13 +713,18 @@ def test_add_forge_request_update_gitlab_pipeline_trigger(
         status_code=200 if success else 500,
     )
 
+    request_db = Request.objects.get(id=id)
+
+    assert request_db.id == id
+
+    assert request_db.issue_id is None
+
     # check POST request was sent
     assert requests_mock.request_history
     sent_request = requests_mock.request_history[0]
     assert sent_request.url == trigger_url
-    assert sent_request.headers["Content-Type"] == "application/x-www-form-urlencoded"
+    assert sent_request.headers["Content-Type"] == form_encoded
 
-    id = request["id"]
     lister_type = ADD_FORGE_DATA_FORGE1["forge_type"]
     forge_url = ADD_FORGE_DATA_FORGE1["forge_url"]
     instance_name = urlparse(ADD_FORGE_DATA_FORGE1["forge_url"]).netloc
@@ -721,3 +746,55 @@ def test_add_forge_request_update_gitlab_pipeline_trigger(
             "exception": "HTTPError",
             "reason": f"403 Client Error: None for url: {trigger_url}",
         }
+    else:
+        api_client.force_login(pipeline_user)
+
+        scheduled = {"new_status": "SCHEDULED", "text": "For details, see issue URL."}
+
+        if issue_id:
+            scheduled["issue_id"] = issue_id
+
+        resp = check_api_post_response(
+            api_client,
+            url,
+            data=scheduled,
+            status_code=200,
+        )
+
+        if issue_id:
+            assert resp.data["issue_id"] == issue_id
+
+        request_db = Request.objects.get(id=id)
+
+        assert request_db.id == id
+
+        if issue_id:
+            assert request_db.issue_id == issue_id
+
+        # An SWH moderator would use the Django admin to
+        # update this in order to be able to retry the pipeline
+        request_db.status = "WAITING_FOR_FEEDBACK"
+        request_db.save()
+
+        api_client.force_login(add_forge_moderator)
+
+        check_api_post_response(
+            api_client,
+            url,
+            data={"new_status": "ACCEPTED", "text": "request accepted"},
+            status_code=200,
+        )
+
+        assert requests_mock.last_request
+        sent_request = requests_mock.last_request
+
+        assert requests_mock.request_history
+        assert len(requests_mock.request_history) == 2
+
+        assert sent_request.url == trigger_url
+        assert sent_request.headers["Content-Type"] == form_encoded
+
+        if issue_id:
+            expected_form_data["variables[ISSUE_ID]"] = issue_id
+
+        assert sent_request.body == urlencode(expected_form_data)

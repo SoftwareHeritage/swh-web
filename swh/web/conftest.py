@@ -1339,6 +1339,8 @@ def swh_scheduler(config_updater):
 def django_db_setup(request, django_db_blocker, postgresql_proc):
     from django.conf import settings
 
+    settings.AFN_ADD_PRODUCTION_GITLAB_ISSUE_IDS = False
+
     settings.DATABASES["default"].update(
         {
             ("ENGINE", "django.db.backends.postgresql"),

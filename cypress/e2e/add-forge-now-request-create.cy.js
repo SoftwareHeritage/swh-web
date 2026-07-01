@@ -156,6 +156,7 @@ describe('Browse requests list tests', function() {
           'forge_contact_email': 'admin@example.org',
           'forge_contact_name': 'Admin',
           'last_modified_date': '2022-09-22T05:31:47.576000Z',
+          'issue_id': null,
         },
       ],
     }}).as('addForgeRequestsList');
