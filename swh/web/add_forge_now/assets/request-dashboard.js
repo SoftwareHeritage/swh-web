@@ -8,6 +8,7 @@
 import {csrfPost, getHumanReadableDate, handleFetchError} from 'utils/functions';
 import requestHistoryItem from './add-request-history-item.ejs';
 import initialEmailTemplate from './forge-admin-email.ejs';
+import startedEmailTemplate from './forge-started-email.ejs';
 import successEmailTemplate from './forge-success-email.ejs';
 
 let forgeRequest;
@@ -126,10 +127,15 @@ function contactForgeAdmin(event) {
   const forgeAdmin = forgeAdminName ?? forgeAdminDomain;
   const forgeUrl = forgeRequest.forge_url;
   const forgeUrlEnc = encodeURIComponent(forgeUrl);
+  const issueId = forgeRequest.issue_id;
+  const issueIdEnc = encodeURIComponent(issueId);
   // select email template according to the status:
   let emailText = '';
   if (forgeRequest.status === 'PENDING') {
     emailText = encodeURIComponent(initialEmailTemplate({forgeUrl, forgeAdmin}).trim().replace(/\n/g, '\r\n'));
+  }
+  if (['ACCEPTED', 'SCHEDULED', 'FIRST_LISTING_DONE'].includes(forgeRequest.status)) {
+    emailText = encodeURIComponent(startedEmailTemplate({issueIdEnc, forgeAdmin}).trim().replace(/\n/g, '\r\n'));
   }
   if (forgeRequest.status === 'FIRST_ORIGIN_LOADED') {
     emailText = encodeURIComponent(successEmailTemplate({forgeUrl, forgeUrlEnc, forgeAdmin}).trim().replace(/\n/g, '\r\n'));
