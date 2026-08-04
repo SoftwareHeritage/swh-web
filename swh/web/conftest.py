@@ -52,6 +52,7 @@ from swh.web.auth.utils import (
     ADD_FORGE_MODERATOR_PERMISSION,
     ADD_FORGE_NOW_CHANGE_REQUEST_PERMISSION,
     ADD_FORGE_NOW_VIEW_REQUEST_PERMISSION,
+    ADD_FORGE_PIPELINE_PERMISSION,
     ALTER_ADMIN_PERMISSION,
     API_PROVENANCE_PERMISSION,
     API_SAVE_BULK_PERMISSION,
@@ -1381,6 +1382,15 @@ def add_forge_moderator():
         get_or_create_django_permission(ADD_FORGE_NOW_CHANGE_REQUEST_PERMISSION)
     )
     return moderator
+
+
+@pytest.fixture
+def pipeline_user():
+    pipeline = User.objects.create_user(username="pipeline user", password="")
+    pipeline.user_permissions.add(
+        get_or_create_django_permission(ADD_FORGE_PIPELINE_PERMISSION)
+    )
+    return pipeline
 
 
 @pytest.fixture

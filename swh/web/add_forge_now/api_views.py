@@ -25,7 +25,7 @@ from swh.web.add_forge_now.models import RequestStatus as AddForgeNowRequestStat
 from swh.web.add_forge_now.utils import trigger_request_processing_pipeline
 from swh.web.api.apidoc import api_doc, format_docstring
 from swh.web.api.apiurls import APIUrls, api_route
-from swh.web.auth.utils import is_add_forge_now_moderator
+from swh.web.auth.utils import ADD_FORGE_PIPELINE_PERMISSION, is_add_forge_now_moderator
 from swh.web.utils import reverse
 from swh.web.utils.exc import BadInputExc
 
@@ -231,6 +231,8 @@ def api_add_forge_request_update(
 
     if is_add_forge_now_moderator(request.user):
         actor_role = AddForgeNowRequestActorRole.MODERATOR.name
+    elif request.user.has_perm(ADD_FORGE_PIPELINE_PERMISSION):
+        actor_role = AddForgeNowRequestActorRole.PIPELINE.name
     else:
         return HttpResponseForbidden("You not do not have update access")
 
