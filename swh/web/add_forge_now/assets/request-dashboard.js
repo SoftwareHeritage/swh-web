@@ -106,14 +106,16 @@ export function populateDecisionSelectOption(currentStatus, nextStatusesFor) {
 }
 
 function populateContacts(data) {
-  const name = data.forge_contact_name;
-  const email = data.forge_contact_email;
-  const emailAddr = !name?.trim() ? email : `${name} <${email}>`;
-  $('#requestContact').text(emailAddr);
+  const names = data.forge_contact_names;
+  const emails = data.forge_contact_emails;
+  const nameEmails = Array.from(Iterator.zip([names, emails]));
+  const emailAddrs = nameEmails.map(([name, email]) => !name?.trim() ? email : `${name} <${email}>`);
+  const contactEmails = emailAddrs?.flatMap(addr => [$('<a>', {href: `mailto:${addr}`, text: addr}), $('<br>')]);
+  $('#requestContacts').append(...[...(contactEmails ?? [])].slice(0, -1));
 
   // Setting data for the email, now adding static data
   const mods = 'Software Heritage Archival Moderators <archival@softwareheritage.org>';
-  const emailTo = emailAddr;
+  const emailTo = emailAddrs.join(', ');
   const emailCc = `Software Heritage AFNR#${forgeRequest.id} <${forgeRequest.inbound_email_address}>`;
   const emailReply = `${emailCc}, ${mods}, ${emailTo}`;
   $('#contactForgeAdmin').attr('emailTo', emailTo);
@@ -128,7 +130,7 @@ function contactForgeAdmin(event) {
   const mailCc = encodeURIComponent($('#contactForgeAdmin').attr('emailCc'));
   const mailReply = encodeURIComponent($('#contactForgeAdmin').attr('emailReply'));
   const subject = encodeURIComponent($('#contactForgeAdmin').attr('emailSubject'));
-  const forgeAdminName = forgeRequest.forge_contact_name;
+  const forgeAdminName = forgeRequest.forge_contact_names?.[0];
   const forgeAdminDomain = `${forgeRequest.forge_domain} admin`;
   const forgeAdmin = forgeAdminName ?? forgeAdminDomain;
   const forgeUrl = forgeRequest.forge_url;

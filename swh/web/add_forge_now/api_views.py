@@ -10,14 +10,17 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.forms import CharField, IntegerField, ModelForm
+from django.db.models import Prefetch
+from django.forms import CharField, EmailField, IntegerField, ModelForm
 from django.http import HttpResponseBadRequest
 from django.http.request import HttpRequest
 from django.http.response import HttpResponse, HttpResponseForbidden
+from django.utils.datastructures import MultiValueDict
 from rest_framework import serializers
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+from swh.web.add_forge_now.models import ForgeContactEmail
 from swh.web.add_forge_now.models import Request as AddForgeRequest
 from swh.web.add_forge_now.models import RequestActorRole as AddForgeNowRequestActorRole
 from swh.web.add_forge_now.models import RequestHistory as AddForgeNowRequestHistory
@@ -36,6 +39,8 @@ def _block_while_testing():
 
 
 class AddForgeNowRequestForm(ModelForm):
+    forge_contact_name = CharField(required=False)
+    forge_contact_email = EmailField(required=False)
     forge_contact_comment = CharField(
         required=False,
     )
@@ -45,8 +50,6 @@ class AddForgeNowRequestForm(ModelForm):
         fields = (
             "forge_type",
             "forge_url",
-            "forge_contact_email",
-            "forge_contact_name",
             "forge_contact_comment",
             "submitter_forward_username",
         )
@@ -71,10 +74,41 @@ class AddForgeNowRequestHistoryForm(ModelForm):
 class AddForgeNowRequestSerializer(serializers.ModelSerializer):
     inbound_email_address = serializers.CharField()
     forge_domain = serializers.CharField()
+    forge_contact_names: serializers.SlugRelatedField[ForgeContactEmail] = (
+        serializers.SlugRelatedField(
+            many=True,
+            read_only=True,
+            source="forge_contact_emails",
+            slug_field="name",
+        )
+    )
+    forge_contact_emails: serializers.SlugRelatedField[ForgeContactEmail] = (
+        serializers.SlugRelatedField(
+            many=True,
+            read_only=True,
+            slug_field="email",
+        )
+    )
+
+    # For backwards compatibility
+    forge_contact_name = serializers.SerializerMethodField()
+    forge_contact_email = serializers.SerializerMethodField()
 
     class Meta:
         model = AddForgeRequest
         fields = "__all__"
+
+    def get_forge_contact_name(self, request):
+        if contact := request.forge_contact_emails.order_by("id").first():
+            return contact.name
+        else:
+            return None
+
+    def get_forge_contact_email(self, request):
+        if contact := request.forge_contact_emails.order_by("id").first():
+            return contact.email
+        else:
+            return None
 
 
 class AddForgeNowRequestPublicSerializer(serializers.ModelSerializer):
@@ -119,6 +153,28 @@ class AddForgeNowRequestHistoryPublicSerializer(serializers.ModelSerializer):
 add_forge_now_api_urls = APIUrls()
 
 
+def prefetch_request_related(request_query):
+    return request_query.prefetch_related(
+        Prefetch(
+            "forge_contact_emails",
+            queryset=ForgeContactEmail.objects.order_by("id"),
+        ),
+    )
+
+
+def get_query_data_as_lists(request: Request) -> MultiValueDict:
+    assert isinstance(request.data, dict)
+    if isinstance(request.data, MultiValueDict):
+        return request.data
+    elif isinstance(request.data, dict):
+        return MultiValueDict(
+            {
+                key: (val if isinstance(val, list) else [val])
+                for key, val in request.data.items()
+            }
+        )
+
+
 @api_route(
     r"/add-forge/request/create/",
     "api-1-add-forge-request-create",
@@ -143,9 +199,8 @@ def api_add_forge_request_create(request: Union[HttpRequest, Request]) -> HttpRe
 
         :<json string forge_type: the type of forge
         :<json string forge_url: the base URL of the forge
-        :<json string forge_contact_email: email of an administrator of the forge to
-            contact
-        :<json string forge_contact_name: the name of the administrator
+        :<json array forge_contact_email: emails of administrators of the forge to contact
+        :<json array forge_contact_name: the names of the administrators
         :<json string forge_contact_comment: to explain how Software Heritage can
             verify forge administrator info are valid
 
@@ -163,11 +218,16 @@ def api_add_forge_request_create(request: Union[HttpRequest, Request]) -> HttpRe
     if isinstance(request, Request):
         # request submitted with request body in JSON (goes through DRF)
         assert isinstance(request.data, dict)
+        query_data = get_query_data_as_lists(request)
         form = AddForgeNowRequestForm(request.data, instance=add_forge_request)
     else:
         # request submitted with request body in form encoded format
         # (directly handled by Django)
+        query_data = request.POST
         form = AddForgeNowRequestForm(request.POST, instance=add_forge_request)
+
+    query_names = query_data.getlist("forge_contact_name")
+    query_emails = query_data.getlist("forge_contact_email")
 
     if form.errors:
         raise BadInputExc(json.dumps(form.errors))
@@ -197,10 +257,39 @@ def api_add_forge_request_create(request: Union[HttpRequest, Request]) -> HttpRe
     request_history.actor_role = AddForgeNowRequestActorRole.SUBMITTER.name
     request_history.save()
 
+    contact_emails = ForgeContactEmail.objects.bulk_create(
+        [
+            ForgeContactEmail(request=add_forge_request, name=name, email=email)
+            for name, email in zip(query_names, query_emails)
+            if email
+        ]
+    )
+
     add_forge_request.last_modified_date = request_history.date
     add_forge_request.save()
 
     data = AddForgeNowRequestSerializer(add_forge_request).data
+
+    # Manually update serialised add_forge_request data
+    # since Django bulk_create isn't going to do that
+
+    names = [contact.name for contact in contact_emails]
+    emails = [contact.email for contact in contact_emails]
+
+    data.update(
+        {
+            "forge_contact_names": names,
+            "forge_contact_emails": emails,
+        }
+    )
+
+    # For backwards compatibility
+    data.update(
+        {
+            "forge_contact_name": next(iter(names), None),
+            "forge_contact_email": next(iter(emails), None),
+        }
+    )
 
     return Response(data=data, status=201)
 
@@ -353,6 +442,9 @@ def api_add_forge_request_list(request: Request):
 
     add_forge_requests = AddForgeRequest.objects.order_by("-id")
 
+    if is_add_forge_now_moderator(request.user):
+        add_forge_requests = prefetch_request_related(add_forge_requests)
+
     page_num = int(request.GET.get("page", 1))
     per_page = int(request.GET.get("per_page", 10))
     per_page = min(per_page, 1000)
@@ -423,7 +515,10 @@ def api_add_forge_request_get(request: Request, id: int):
     """
 
     try:
-        add_forge_request = AddForgeRequest.objects.get(id=id)
+        query = AddForgeRequest.objects
+        if is_add_forge_now_moderator(request.user):
+            query = prefetch_request_related(query)
+        add_forge_request = query.get(id=id)
     except ObjectDoesNotExist:
         raise BadInputExc("Request id does not exist")
 

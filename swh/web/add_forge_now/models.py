@@ -123,8 +123,6 @@ class Request(models.Model):
     # FIXME: shall we do create a user model inside the webapp instead?
     forge_type = models.TextField()
     forge_url = models.URLField()
-    forge_contact_email = models.EmailField(blank=True)
-    forge_contact_name = models.TextField(blank=True)
     forge_contact_comment = models.TextField(
         blank=True,
         default="",
@@ -159,3 +157,20 @@ class Request(models.Model):
             domain = parsed_url.path.split("/", 1)[0]
 
         return domain
+
+
+class ForgeContactEmail(models.Model):
+    request = models.ForeignKey(
+        "Request",
+        on_delete=models.DO_NOTHING,
+        related_name="forge_contact_emails",
+    )
+    name = models.TextField(blank=True)
+    email = models.EmailField()
+
+    class Meta:
+        app_label = APP_LABEL
+        db_table = "forge_contact_email"
+
+    def __str__(self):
+        return f"{self.name} <{self.email}>" if self.name else self.email

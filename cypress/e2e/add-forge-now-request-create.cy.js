@@ -5,16 +5,19 @@
  * See top-level LICENSE file for more information
  */
 
-function populateForm(type, url, contact, email, consent, comment) {
+function populateForm(type, url, contact, email, consent, comment, add = true) {
   cy.get('#swh-input-forge-type').select(type);
   if (url) {
     cy.get('#swh-input-forge-url').clear().type(url);
   }
+  if (add) {
+    if (contact || email) cy.get('#swh-add-forge-contact-email').click();
+  }
   if (contact) {
-    cy.get('#swh-input-forge-contact-name').clear().type(contact);
+    cy.get('[name="forge_contact_name"]').first().clear().type(contact);
   }
   if (email) {
-    cy.get('#swh-input-forge-contact-email').clear().type(email);
+    cy.get('[name="forge_contact_email"]').first().clear().type(email);
   }
   if (comment) {
     cy.get('#swh-input-forge-comment').clear().type(comment);
@@ -101,7 +104,7 @@ describe('Browse requests list tests', function() {
 
     populateForm('gitea', 'https://gitea.example.org/', 'admin', 'admin@example.org', 'on', '');
     submitForm(this);
-    populateForm('cgit', 'https://cgit.example.org/', 'admin', 'admin@example.org', 'on', '');
+    populateForm('cgit', 'https://cgit.example.org/', 'admin', 'admin@example.org', 'on', '', false);
     submitForm(this);
 
     cy.get('#userMessage')
@@ -281,8 +284,13 @@ describe('Test add-forge-request creation', function() {
     cy.get('#swh-input-forge-url')
       .should('be.visible');
 
-    cy.get('#swh-input-forge-contact-name')
-      .should('be.visible');
+    cy.get('#swh-add-forge-contact-email')
+      .should('be.visible')
+      .click();
+
+    cy.get('[name="forge_contact_name"]')
+      .should('be.visible')
+      .should('not.have.attr', 'required');
 
     cy.get('#swh-input-consent-check')
       .should('be.visible');
@@ -334,6 +342,25 @@ describe('Test add-forge-request creation', function() {
     cy.visit(this.addForgeNowUrl);
 
     populateForm('gitlab', 'https://gitlab.nocontact.example.com/', '', '', 'on', '');
+
+    // Disable checking if the example GitLab has public repos
+    cy.get('#swh-input-forge-validate').invoke('val', 'off');
+
+    submitForm(this);
+
+    cy.get('#userMessage')
+      .should('have.class', 'text-bg-success');
+  });
+
+  it('should show success for two contacts', function() {
+    cy.userLogin();
+    cy.visit(this.addForgeNowUrl);
+
+    populateForm('gitlab', 'https://gitlab.twocontacts.example.com/', 'info', 'info@example.org', 'on', '');
+
+    cy.get('#swh-add-forge-contact-email').click();
+    cy.get('[name="forge_contact_name"]').eq(1).clear().type('gitlab admin');
+    cy.get('[name="forge_contact_email"]').eq(1).clear().type('gitlab-admin@example.org');
 
     // Disable checking if the example GitLab has public repos
     cy.get('#swh-input-forge-validate').invoke('val', 'off');
@@ -399,7 +426,7 @@ describe('Test add-forge-request creation', function() {
   it('should submit and list add forge now request without javascript', function() {
     cy.userLogin();
     cy.visit(this.addForgeNowUrl, {script: false});
-    populateForm('gitlab', 'https://gitlab.example.com/no-js/', 'test', 'test@example.com', 'on', 'test comment');
+    populateForm('gitlab', 'https://gitlab.example.com/no-js/', 'test', 'test@example.com', 'on', 'test comment', false);
     submitForm(this, true);
 
     cy.get('.alert-success')

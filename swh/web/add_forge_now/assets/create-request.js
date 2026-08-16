@@ -5,14 +5,20 @@
  * See top-level LICENSE file for more information
  */
 
+import {initAccessibility} from 'admin-lte';
+
 import {
   csrfPost, errorMessageFromResponse, genLink, getHumanReadableDate,
   handleFetchError, validateUrl, textToHTML, dtUpdateSettings,
 } from 'utils/functions';
 import userRequestsFilterCheckboxFn from 'utils/requests-filter-checkbox.ejs';
 import {dataTableCommonConfig} from 'utils/constants';
+import forgeAddContactButtonTemplate from './contact-form-add.ejs';
+import forgeDelContactEmailButtonTemplate from './contact-form-del-email.ejs';
 
 let requestBrowseTable;
+
+let forgeContactEmailTemplate;
 
 const addForgeCheckboxId = 'swh-add-forge-user-filter';
 const userRequestsFilterCheckbox = userRequestsFilterCheckboxFn({
@@ -167,6 +173,9 @@ export function onCreateRequestPageLoad() {
     });
 
     populateRequestBrowseList(); // Load existing requests
+
+    $('.forge_contact_email').before(forgeAddContactButtonTemplate());
+    forgeContactEmailTemplate = $('.forge_contact_email').remove();
   });
 }
 
@@ -662,4 +671,41 @@ export function validateForgeUrl(input) {
       .replace(/^\s+/, '').replace(/\n[ \t]+/g, '\n');
   }
   input.setCustomValidity(customValidity);
+}
+
+function addForgeContact(contact, deleteContact) {
+  const uuid = crypto.randomUUID();
+  contact.find('input').attr('id', (_, id) => `${id}-${uuid}`);
+  contact.find('label').attr('for', (_, for_) => `${for_}-${uuid}`);
+  contact.find('input').last().attr('required', true);
+  contact.find('label').last().addClass('swh-required-label');
+  deleteContact.find('button').attr('id', (_, id) => `${id}-${uuid}`);
+  deleteContact.find('label').attr('for', (_, for_) => `${for_}-${uuid}`);
+  contact.append(deleteContact);
+  $('#forge_add_contacts').before(contact);
+  return contact;
+}
+
+function announceFormChanges(message) {
+  // Re-initialise AdminLTE form accessibility
+  // so that new form elements get feedback too.
+  const a11y = initAccessibility();
+  // Inform screen readers of the form changes
+  a11y.announce(message);
+}
+
+export function deleteForgeContact(el) {
+  el.closest('div.row').remove();
+}
+
+function addForgeContactEmail() {
+  const contact = forgeContactEmailTemplate.clone();
+  contact.find('.col-md-7').toggleClass('col-md-7 col-md-6');
+  const deleteContact = $(forgeDelContactEmailButtonTemplate());
+  return addForgeContact(contact, deleteContact);
+}
+
+export function addOneForgeContactEmail() {
+  addForgeContactEmail();
+  announceFormChanges('Added a forge contact email to the form');
 }

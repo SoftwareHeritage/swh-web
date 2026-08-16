@@ -36,6 +36,7 @@ module.exports = [
         $: false,
         jQuery: false,
         history: false,
+        Iterator: false,
         localStorage: false,
         sessionStorage: false,
         Urls: false,

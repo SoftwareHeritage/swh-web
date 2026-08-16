@@ -141,6 +141,8 @@ def test_add_forge_request_create_success_post(
         "last_modified_date": resp.data["last_modified_date"],
         "inbound_email_address": inbound_email_for_pk(resp.data["id"]),
         "forge_domain": urlparse(add_forge_data["forge_url"]).netloc,
+        "forge_contact_names": [add_forge_data["forge_contact_name"]],
+        "forge_contact_emails": [add_forge_data["forge_contact_email"]],
         "issue_id": None,
     }
 
@@ -180,6 +182,8 @@ def test_add_forge_request_create_success_form_encoded(client, regular_user):
         "last_modified_date": resp.data["last_modified_date"],
         "inbound_email_address": inbound_email_for_pk(resp.data["id"]),
         "forge_domain": urlparse(ADD_FORGE_DATA_FORGE1["forge_url"]).netloc,
+        "forge_contact_names": [ADD_FORGE_DATA_FORGE1["forge_contact_name"]],
+        "forge_contact_emails": [ADD_FORGE_DATA_FORGE1["forge_contact_email"]],
         "issue_id": None,
     }
 
@@ -427,6 +431,8 @@ def test_add_forge_request_list_moderator(
         "id": resp.data[1]["id"],
         "inbound_email_address": inbound_email_for_pk(resp.data[1]["id"]),
         "forge_domain": urlparse(ADD_FORGE_DATA_FORGE1["forge_url"]).netloc,
+        "forge_contact_names": [ADD_FORGE_DATA_FORGE1["forge_contact_name"]],
+        "forge_contact_emails": [ADD_FORGE_DATA_FORGE1["forge_contact_email"]],
         "issue_id": None,
     }
 
@@ -441,6 +447,8 @@ def test_add_forge_request_list_moderator(
         "id": resp.data[0]["id"],
         "inbound_email_address": inbound_email_for_pk(resp.data[0]["id"]),
         "forge_domain": urlparse(ADD_FORGE_DATA_FORGE2["forge_url"]).netloc,
+        "forge_contact_names": [ADD_FORGE_DATA_FORGE2["forge_contact_name"]],
+        "forge_contact_emails": [ADD_FORGE_DATA_FORGE2["forge_contact_email"]],
         "issue_id": None,
     }
 
@@ -586,6 +594,8 @@ def test_add_forge_request_get_moderator(api_client, regular_user, add_forge_mod
             "last_modified_date": resp.data["history"][1]["date"],
             "inbound_email_address": inbound_email_for_pk(request["id"]),
             "forge_domain": urlparse(ADD_FORGE_DATA_FORGE1["forge_url"]).netloc,
+            "forge_contact_names": [ADD_FORGE_DATA_FORGE1["forge_contact_name"]],
+            "forge_contact_emails": [ADD_FORGE_DATA_FORGE1["forge_contact_email"]],
             "issue_id": None,
         }
     )

@@ -22,7 +22,9 @@ from swh.web.add_forge_now.api_views import (
     AddForgeNowRequestPublicSerializer,
     AddForgeNowRequestSerializer,
     AddForgeNowRequestStatus,
+    prefetch_request_related,
 )
+from swh.web.add_forge_now.models import ForgeContactEmail
 from swh.web.add_forge_now.models import Request as AddForgeRequest
 from swh.web.add_forge_now.models import RequestHistory
 from swh.web.auth.utils import is_add_forge_now_moderator
@@ -37,6 +39,9 @@ def add_forge_request_list_datatables(request: HttpRequest) -> HttpResponse:
     draw = int(request.GET.get("draw", 0))
 
     add_forge_requests = AddForgeRequest.objects.all()
+
+    if is_add_forge_now_moderator(request.user):
+        add_forge_requests = prefetch_request_related(add_forge_requests)
 
     table_data: Dict[str, Any] = {
         "recordsTotal": add_forge_requests.count(),
@@ -144,6 +149,19 @@ def create_request_create(request):
                 request_history.actor = request.user.username
                 request_history.actor_role = AddForgeNowRequestActorRole.SUBMITTER.name
                 request_history.save()
+
+                ForgeContactEmail.objects.bulk_create(
+                    [
+                        ForgeContactEmail(
+                            request=add_forge_request, name=name, email=email
+                        )
+                        for name, email in zip(
+                            request.POST.getlist("forge_contact_name"),
+                            request.POST.getlist("forge_contact_email"),
+                        )
+                        if email
+                    ]
+                )
 
                 add_forge_request.last_modified_date = request_history.date
                 add_forge_request.save()
