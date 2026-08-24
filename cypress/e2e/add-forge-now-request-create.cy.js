@@ -296,6 +296,10 @@ describe('Test add-forge-request creation', function() {
       .should('be.visible')
       .should('not.have.attr', 'required');
 
+    cy.get('[name="forge_contact_email"]')
+      .should('be.visible')
+      .should('have.attr', 'required');
+
     cy.get('#swh-input-consent-check')
       .should('be.visible');
 
