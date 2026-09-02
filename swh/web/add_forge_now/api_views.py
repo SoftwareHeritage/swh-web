@@ -229,8 +229,16 @@ def api_add_forge_request_update(
             "You must be authenticated to update a new add-forge request"
         )
 
-    if not is_add_forge_now_moderator(request.user):
-        return HttpResponseForbidden("You are not a moderator")
+    if is_add_forge_now_moderator(request.user):
+        actor_role = AddForgeNowRequestActorRole.MODERATOR.name
+    else:
+        return HttpResponseForbidden("You not do not have update access")
+
+    serializer = (
+        AddForgeNowRequestSerializer
+        if is_add_forge_now_moderator(request.user)
+        else AddForgeNowRequestPublicSerializer
+    )
 
     add_forge_request = (
         AddForgeRequest.objects.filter(id=id).select_for_update().first()
@@ -267,7 +275,7 @@ def api_add_forge_request_update(
     _block_while_testing()
 
     request_history.actor = request.user.username
-    request_history.actor_role = AddForgeNowRequestActorRole.MODERATOR.name
+    request_history.actor_role = actor_role
     form.save(commit=False)
 
     if request_history.new_status == "":
@@ -293,7 +301,7 @@ def api_add_forge_request_update(
     add_forge_request.last_modified_date = request_history.date
     add_forge_request.save()
 
-    data = AddForgeNowRequestSerializer(add_forge_request).data
+    data = serializer(add_forge_request).data
     return Response(data=data, status=200)
 
 
