@@ -54,15 +54,18 @@ async function populateRequestDetails(requestId, nextStatusesFor) {
       `<a href="${encodeURI(forgeRequest.forge_url)}" target="_blank" rel="noopener noreferrer">` +
       `${swh.webapp.filterXSS(forgeRequest.forge_url)}</a>`;
     $('#requestURL').html(htmlForgeURL);
-    $('#requestContactName').text(forgeRequest.forge_contact_name);
     $('#requestContactConsent').text(forgeRequest.submitter_forward_username);
-    $('#requestContactEmail').text(forgeRequest.forge_contact_email);
     $('#submitterMessage').text(forgeRequest.forge_contact_comment);
     $('#updateComment').val('');
 
+    const name = forgeRequest.forge_contact_name;
+    const email = forgeRequest.forge_contact_email;
+    const emailAddr = !name?.trim() ? email : `${name} <${email}>`;
+    $('#requestContact').text(emailAddr);
+
     // Setting data for the email, now adding static data
     const mods = 'Software Heritage Archival Moderators <archival@softwareheritage.org>';
-    const emailTo = `${forgeRequest.forge_contact_name} <${forgeRequest.forge_contact_email}>`;
+    const emailTo = emailAddr;
     const emailCc = `Software Heritage AFNR#${forgeRequest.id} <${forgeRequest.inbound_email_address}>`;
     const emailReply = `${emailCc}, ${mods}, ${emailTo}`;
     $('#contactForgeAdmin').attr('emailTo', emailTo);

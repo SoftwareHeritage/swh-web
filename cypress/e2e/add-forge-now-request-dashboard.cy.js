@@ -111,11 +111,8 @@ describe('Test add forge now request dashboard load', function() {
     cy.get('#requestURL a')
       .should('have.attr', 'href', 'https://test.example.com');
 
-    cy.get('#requestContactName')
-      .should('contain', 'test user');
-
-    cy.get('#requestContactEmail')
-      .should('contain', 'test@example.com');
+    cy.get('#requestContact')
+      .should('contain', 'test user <test@example.com>');
 
     cy.get('#requestContactConsent')
       .should('contain', 'true');
