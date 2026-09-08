@@ -444,7 +444,10 @@ def test_add_forge_request_list_moderator(
         "issue_id": None,
     }
 
-    assert resp.data == [other_forge_request, add_forge_request]
+    assert isinstance(resp.data, list)
+    assert len(resp.data) == 2
+    assert resp.data[0] == other_forge_request
+    assert resp.data[1] == add_forge_request
 
 
 @pytest.mark.django_db(transaction=True)
@@ -567,8 +570,12 @@ def test_add_forge_request_get_moderator(api_client, regular_user, add_forge_mod
     resp = check_api_get_responses(api_client, url, status_code=200)
     resp.data["history"] = [dict(history_item) for history_item in resp.data["history"]]
 
-    assert resp.data == {
-        "request": {
+    assert isinstance(resp.data, dict)
+    assert resp.data.keys() == {"request", "history"}
+
+    assert isinstance(resp.data["request"], dict)
+    assert resp.data["request"] == (
+        {
             **ADD_FORGE_DATA_FORGE1,
             "id": request["id"],
             "status": "WAITING_FOR_FEEDBACK",
@@ -580,8 +587,14 @@ def test_add_forge_request_get_moderator(api_client, regular_user, add_forge_mod
             "inbound_email_address": inbound_email_for_pk(request["id"]),
             "forge_domain": urlparse(ADD_FORGE_DATA_FORGE1["forge_url"]).netloc,
             "issue_id": None,
-        },
-        "history": [
+        }
+    )
+
+    assert "history" in resp.data
+    assert isinstance(resp.data["history"], list)
+    assert len(resp.data["history"]) == 2
+    assert resp.data["history"][0] == (
+        (
             {
                 "id": RequestHistory.objects.first().id,
                 "text": "",
@@ -590,7 +603,11 @@ def test_add_forge_request_get_moderator(api_client, regular_user, add_forge_mod
                 "date": resp.data["history"][0]["date"],
                 "new_status": "PENDING",
                 "message_source_url": None,
-            },
+            }
+        )
+    )
+    assert resp.data["history"][1] == (
+        (
             {
                 "id": RequestHistory.objects.last().id,
                 "text": "waiting for message",
@@ -599,9 +616,9 @@ def test_add_forge_request_get_moderator(api_client, regular_user, add_forge_mod
                 "date": resp.data["history"][1]["date"],
                 "new_status": "WAITING_FOR_FEEDBACK",
                 "message_source_url": None,
-            },
-        ],
-    }
+            }
+        )
+    )
 
 
 @pytest.mark.django_db(transaction=True)
