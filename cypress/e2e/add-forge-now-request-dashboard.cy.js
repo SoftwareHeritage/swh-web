@@ -203,6 +203,7 @@ describe('Test add forge now request update', function() {
       cy.intercept(`${this.Urls.api_1_add_forge_request_get(requestId)}**`).as('forgeRequestGet');
       // intercept update POST API
       cy.intercept('POST', `${this.Urls.api_1_add_forge_request_update(requestId)}**`).as('forgeRequestUpdate');
+      cy.intercept('POST', `${this.Urls.api_1_add_forge_request_contacts_update(requestId)}**`).as('forgeRequestUpdateContacts');
       cy.visit(this.url).then(() => {
         cy.wait('@forgeRequestGet');
       });
@@ -304,5 +305,99 @@ describe('Test add forge now request update', function() {
       .should('contain', 'Sorry; Updating the request failed')
       .should('have.class', 'text-bg-danger')
       .should('not.have.class', 'text-bg-success');
+  });
+
+  it('should update the contacts after submit', function() {
+
+    const forge_contact_name_ = `${requestData.forge_contact_name} `;
+    const _forge_contact_email_ = `<${requestData.forge_contact_email}>`;
+    const forge_contact_nameEmail = `${forge_contact_name_}${_forge_contact_email_}`;
+
+    const name = 'test user0 edited';
+    const name_ = `${name} `;
+    const email = 'test0-edited@example.org';
+    const _email_ = `<${email}>`;
+    const nameEmail = `${name_}${_email_}`;
+
+    const name1 = 'test user1 added';
+    const name1_ = `${name1} `;
+    const email1 = 'test1-added@example.org';
+    const _email1_ = `<${email1}>`;
+    const nameEmail1 = `${name1_}${_email1_}`;
+
+    const name2 = 'test user2 deleted';
+    const name2_ = `${name2} `;
+    const email2 = 'test2-deleted.org';
+    const _email2_ = `<${email2}>`;
+    const nameEmail2 = `${name2_}${_email2_}`;
+
+    const name3 = '';
+    const name3_ = `${name3} `;
+    const email3 = 'test3-added@example.org';
+    const _email3_ = `<${email3}>`;
+    const nameEmail3 = `${name3_}${_email3_}`;
+
+    cy.get('.forge_contact_email').should('have.length', 1);
+    cy.get('[name="forge_contact_name"]').should('have.length', 1).and('have.attr', 'type', 'hidden');
+    cy.get('[name="forge_contact_email"]').should('have.length', 1).and('have.attr', 'type', 'hidden');
+
+    cy.get('.edit-contact-email').first().click();
+
+    cy.get('.forge_contact_email').should('have.length', 1);
+    cy.get('[name="forge_contact_name"]').should('have.length', 1).and('have.attr', 'type', 'text');
+    cy.get('[name="forge_contact_email"]').should('have.length', 1).and('have.attr', 'type', 'email');
+
+    cy.get('[name="forge_contact_name"]').first().typeVerify(name);
+    cy.get('[name="forge_contact_email"]').first().typeVerify(email);
+
+    cy.get('#add-contact-email').click();
+
+    cy.get('.forge_contact_email').should('have.length', 2);
+
+    cy.get('[name="forge_contact_name"]').last().typeVerify(name1);
+    cy.get('[name="forge_contact_email"]').last().typeVerify(email1);
+
+    cy.get('#add-contact-email').click();
+
+    cy.get('.forge_contact_email').should('have.length', 3);
+
+    cy.get('[name="forge_contact_name"]').last().typeVerify(name2);
+    cy.get('[name="forge_contact_email"]').last().typeVerify(email2);
+
+    cy.get('.remove-contact-email').last().click();
+
+    cy.get('.forge_contact_email').should('have.length', 2);
+
+    cy.get('#add-contact-email').click();
+
+    cy.get('.forge_contact_email').should('have.length', 3);
+
+    cy.get('[name="forge_contact_name"]').last().clear();
+    cy.get('[name="forge_contact_email"]').last().typeVerify(email3);
+
+    const verifyContacts = () => {
+
+      cy.get('#requestContacts')
+        .should('not.contain', forge_contact_nameEmail)
+        .and('contain', nameEmail)
+        .and('contain', nameEmail1)
+        .and('not.contain', nameEmail2)
+        .and('contain', email3)
+        .and('not.contain', nameEmail3);
+
+    };
+
+    cy.get('#update-contacts-submit').click();
+
+    cy.wait('@forgeRequestUpdateContacts')
+      .its('response.statusCode')
+      .should('eq', 200);
+
+    verifyContacts();
+
+    cy.visit(this.url);
+    cy.wait('@forgeRequestGet');
+
+    verifyContacts();
   });
 });

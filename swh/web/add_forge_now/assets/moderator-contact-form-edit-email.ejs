@@ -1,0 +1,37 @@
+<%#
+  Copyright (C) 2026  The Software Heritage developers
+  See the AUTHORS file at the top-level directory of this distribution
+  License: GNU Affero General Public License version 3, or any later version
+  See top-level LICENSE file for more information
+%>
+
+<div class="row mb-1 g-1 forge_contact_email">
+  <div class="col-sm-5">
+    <input type="text"
+           class="form-control form-control-sm"
+           name="forge_contact_name"
+           title="Forge contact name"
+           aria-label="Forge contact name"
+           placeholder="e.g. Jane Doe"
+           value="<%= name %>">
+  </div>
+  <div class="col-sm-6">
+    <input type="email"
+           class="form-control form-control-sm"
+           required
+           name="forge_contact_email"
+           title="Forge contact email"
+           aria-label="Forge contact email"
+           placeholder="e.g. admin@example.org"
+           value="<%= email %>">
+  </div>
+  <div class="col-sm-1">
+    <button type="button"
+            class="btn btn-sm btn-secondary remove-contact-email"
+            title="Remove contact email"
+            aria-label="Remove contact email"
+            onclick="swh.add_forge_now.deleteForgeContact(this)">
+      <i class="mdi mdi-fw mdi-email-off" aria-hidden="true"></i>
+    </button>
+  </div>
+</div>

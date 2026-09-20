@@ -686,7 +686,7 @@ function addForgeContact(contact, deleteContact) {
   return contact;
 }
 
-function announceFormChanges(message) {
+export function announceFormChanges(message) {
   // Re-initialise AdminLTE form accessibility
   // so that new form elements get feedback too.
   const a11y = initAccessibility();

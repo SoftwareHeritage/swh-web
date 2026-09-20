@@ -87,10 +87,38 @@ See top-level LICENSE file for more information
         </div>
         <small class="details-text" id="requestURL"></small>
         <hr />
-        <div>
-          <strong>Contacts</strong>
-        </div>
-        <small class="details-text" id="requestContacts"></small>
+        <form action="{% url 'api-1-add-forge-request-contacts-update' request_id %}"
+              id="updateContactsForm">
+          <div class="row mb-1 g-1">
+            <div class="col-sm-11">
+              <strong>Contacts</strong>
+            </div>
+            <div class="col-sm-1">
+              <button type="submit"
+                      class="btn btn-sm btn-secondary w-100"
+                      id="update-contacts-submit"
+                      title="Save all contacts"
+                      aria-label="Save all contacts">
+                <i class="mdi mdi-fw mdi-content-save-all"></i>
+              </button>
+            </div>
+          </div>
+          <div id="requestContacts"></div>
+          <div id="forge_add_contacts">
+            <div class="row mb-1 g-1">
+              <div class="col-sm-3">
+                <button type="button"
+                        class="btn btn-sm btn-secondary w-100"
+                        id="add-contact-email"
+                        title="Add contact email"
+                        aria-label="Add contact email"
+                        onclick="swh.add_forge_now.modAddContactEmail()">
+                  <i class="mdi mdi-fw mdi-email-plus" aria-hidden="true"></i> @ email
+                </button>
+              </div>
+            </div>
+          </div>
+        </form>
         <hr />
         <div>
           <strong>Consent to use name</strong>

@@ -6,10 +6,15 @@
  */
 
 import {csrfPost, getHumanReadableDate, handleFetchError} from 'utils/functions';
+import {
+  announceFormChanges,
+} from './create-request';
 import requestHistoryItem from './add-request-history-item.ejs';
 import initialEmailTemplate from './forge-admin-email.ejs';
 import startedEmailTemplate from './forge-started-email.ejs';
 import successEmailTemplate from './forge-success-email.ejs';
+import contactViewEmail from './moderator-contact-form-view-email.ejs';
+import contactEditEmail from './moderator-contact-form-edit-email.ejs';
 
 let forgeRequest;
 
@@ -36,6 +41,28 @@ export function onRequestDashboardLoad(requestId, nextStatusesFor) {
         $('#userMessage').text('Sorry; Updating the request failed');
         $('#userMessage').removeClass('text-bg-success');
         $('#userMessage').addClass('text-bg-danger');
+      }
+    });
+
+    $('#updateContactsForm').on('submit', async function(event) {
+      event.preventDefault();
+      try {
+        $(this).find('#update-contacts-submit').prop('disabled', true);
+        const response = await csrfPost($(this).attr('action'),
+                                        {'Content-Type': 'application/x-www-form-urlencoded'},
+                                        $(this).serialize());
+        handleFetchError(response);
+        $('#requestContacts').empty();
+        populateContacts(await response.json());
+        $('#userMessage').text(`The contacts have been updated`);
+        $('#userMessage').removeClass('text-bg-danger');
+        $('#userMessage').addClass('text-bg-success');
+        $(this).find('#update-contacts-submit').prop('disabled', false);
+      } catch (response) {
+        $('#userMessage').text(`Sorry; Updating the contacts failed`);
+        $('#userMessage').removeClass('text-bg-success');
+        $('#userMessage').addClass('text-bg-danger');
+        $(this).find('#update-contacts-submit').prop('disabled', false);
       }
     });
   });
@@ -110,8 +137,9 @@ function populateContacts(data) {
   const emails = data.forge_contact_emails;
   const nameEmails = Array.from(Iterator.zip([names, emails]));
   const emailAddrs = nameEmails.map(([name, email]) => !name?.trim() ? email : `${name} <${email}>`);
-  const contactEmails = emailAddrs?.flatMap(addr => [$('<a>', {href: `mailto:${addr}`, text: addr}), $('<br>')]);
-  $('#requestContacts').append(...[...(contactEmails ?? [])].slice(0, -1));
+  const contactEmails = Array.from(Iterator.zip([names, emails, emailAddrs]));
+  const formEmails = contactEmails.map(([name, email, addr]) => contactViewEmail({name, email, addr}));
+  $('#requestContacts').append(formEmails);
 
   // Setting data for the email, now adding static data
   const mods = 'Software Heritage Archival Moderators <archival@softwareheritage.org>';
@@ -122,6 +150,21 @@ function populateContacts(data) {
   $('#contactForgeAdmin').attr('emailCc', emailCc);
   $('#contactForgeAdmin').attr('emailReply', emailReply);
   $('#contactForgeAdmin').attr('emailSubject', `Software Heritage archival notification for ${forgeRequest.forge_domain}`);
+}
+
+export function modAddContactEmail() {
+  const contact = $(contactEditEmail({name: '', email: ''}));
+  $('#requestContacts').append(contact);
+  announceFormChanges('Added a forge contact email to the form');
+  return contact;
+}
+
+export function modEditContactEmail(el) {
+  const contact = $(el).closest('.forge_contact_email');
+  const name = contact.find('input[name="forge_contact_name"]').val();
+  const email = contact.find('input[name="forge_contact_email"]').val();
+  contact.replaceWith(contactEditEmail({name, email}));
+  announceFormChanges('Replaced forge contact email with editor');
 }
 
 function contactForgeAdmin(event) {

@@ -418,6 +418,88 @@ def api_add_forge_request_update(
 
 
 @api_route(
+    r"/add-forge/request/(?P<id>[0-9]+)/contacts/update/",
+    "api-1-add-forge-request-contacts-update",
+    methods=["POST"],
+    api_urls=add_forge_now_api_urls,
+)
+@api_doc(
+    "/add-forge/request/contacts/update", category="Request archival", tags=["hidden"]
+)
+@format_docstring()
+@transaction.atomic
+def api_add_forge_request_contacts_update(
+    request: Union[HttpRequest, Request], id: int
+) -> HttpResponse:
+    """
+    .. http:post:: /api/1/add-forge/request/(id)/contacts/update
+
+        Update contacts of a request to add a forge to the list of those crawled regularly
+        by Software Heritage.
+
+        .. warning::
+            That endpoint is not publicly available and requires authentication
+            in order to be able to request it.
+
+        {common_headers}
+
+        :<json array forge_contact_email: the emails of the forge administrators
+        :<json array forge_contact_name: the names of the forge administrators
+
+        :statuscode 200: request successfully updated
+        :statuscode 400: missing or invalid field values
+        :statuscode 403: user is not a moderator
+    """
+    if not request.user.is_authenticated:
+        return HttpResponseForbidden(
+            "You must be authenticated to update a new add-forge request"
+        )
+
+    if not is_add_forge_now_moderator(request.user):
+        return HttpResponseForbidden("You not do not have update access")
+
+    add_forge_request = AddForgeRequest.objects.filter(id=id).first()
+
+    if add_forge_request is None:
+        return HttpResponseBadRequest("Invalid request id")
+
+    if isinstance(request, Request):
+        # request submitted with request body in JSON (goes through DRF)
+        query_data = get_query_data_as_lists(request)
+    else:
+        # request submitted with request body in form encoded format
+        # (directly handled by Django)
+        query_data = request.POST
+
+    query_names = query_data.getlist("forge_contact_name")
+    query_emails = query_data.getlist("forge_contact_email")
+
+    _block_while_testing()
+
+    ForgeContactEmail.objects.filter(request=add_forge_request).delete()
+    contact_emails = ForgeContactEmail.objects.bulk_create(
+        [
+            ForgeContactEmail(request=add_forge_request, name=name, email=email)
+            for name, email in zip(query_names, query_emails)
+            if email
+        ]
+    )
+
+    # Manually generate serialised add_forge_request data
+    # since Django bulk_create isn't going to do that
+
+    names = [contact.name for contact in contact_emails]
+    emails = [contact.email for contact in contact_emails]
+
+    data = {
+        "forge_contact_names": names,
+        "forge_contact_emails": emails,
+    }
+
+    return Response(data=data, status=200)
+
+
+@api_route(
     r"/add-forge/request/list/",
     "api-1-add-forge-request-list",
     methods=["GET"],

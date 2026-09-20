@@ -152,3 +152,10 @@ Cypress.Commands.overwrite('visit', (orig, url, options = {}) => {
   }
   return orig(url, options);
 });
+
+Cypress.Commands.add('typeVerify', { prevSubject: 'element' }, (subject, value, options = {}) => {
+  return cy.wrap(subject)
+           .clear()
+           .type(value, options)
+           .should('have.value', value);
+});
