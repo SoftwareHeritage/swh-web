@@ -15,6 +15,8 @@ import startedEmailTemplate from './forge-started-email.ejs';
 import successEmailTemplate from './forge-success-email.ejs';
 import contactViewEmail from './moderator-contact-form-view-email.ejs';
 import contactEditEmail from './moderator-contact-form-edit-email.ejs';
+import contactViewURL from './moderator-contact-form-view-url.ejs';
+import contactEditURL from './moderator-contact-form-edit-url.ejs';
 
 let forgeRequest;
 
@@ -150,6 +152,10 @@ function populateContacts(data) {
   $('#contactForgeAdmin').attr('emailCc', emailCc);
   $('#contactForgeAdmin').attr('emailReply', emailReply);
   $('#contactForgeAdmin').attr('emailSubject', `Software Heritage archival notification for ${forgeRequest.forge_domain}`);
+
+  const urls = data.forge_contact_urls;
+  const formURLs = urls.map((url) => contactViewURL({url}));
+  $('#requestContacts').append(formURLs);
 }
 
 export function modAddContactEmail() {
@@ -165,6 +171,20 @@ export function modEditContactEmail(el) {
   const email = contact.find('input[name="forge_contact_email"]').val();
   contact.replaceWith(contactEditEmail({name, email}));
   announceFormChanges('Replaced forge contact email with editor');
+}
+
+export function modAddContactURL() {
+  const contact = $(contactEditURL({url: ''}));
+  $('#requestContacts').append(contact);
+  announceFormChanges('Added a forge contact URL to the form');
+  return contact;
+}
+
+export function modEditContactURL(el) {
+  const contact = $(el).closest('.forge_contact_url');
+  const url = contact.find('input[name="forge_contact_url"]').val();
+  contact.replaceWith(contactEditURL({url}));
+  announceFormChanges('Replaced forge contact URL with editor');
 }
 
 function contactForgeAdmin(event) {

@@ -1,0 +1,28 @@
+<%#
+  Copyright (C) 2026  The Software Heritage developers
+  See the AUTHORS file at the top-level directory of this distribution
+  License: GNU Affero General Public License version 3, or any later version
+  See top-level LICENSE file for more information
+%>
+
+<div class="row mb-1 g-1 forge_contact_url">
+  <div class="col-sm-11">
+    <input type="url"
+           class="form-control form-control-sm"
+           required
+           name="forge_contact_url"
+           title="Forge contact URL"
+           aria-label="Forge contact URL"
+           placeholder="e.g. https://www.example.org/contact/"
+           value="<%= url %>">
+  </div>
+  <div class="col-sm-1">
+    <button type="button"
+            class="btn btn-sm btn-secondary remove-contact-url"
+            title="Remove contact URL"
+            aria-label="Remove contact URL"
+            onclick="swh.add_forge_now.deleteForgeContact(this)">
+      <i class="mdi mdi-fw mdi-link-off" aria-hidden="true"></i>
+    </button>
+  </div>
+</div>

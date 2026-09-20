@@ -14,6 +14,7 @@ const requestData = {
   forge_url: 'test.example.com',
   forge_contact_email: 'test@example.com',
   forge_contact_name: 'test user',
+  forge_contact_url: 'https://contact.example.com',
   submitter_forward_username: true,
   forge_contact_comment: 'test comment',
 };
@@ -113,6 +114,9 @@ describe('Test add forge now request dashboard load', function() {
 
     cy.get('#requestContacts')
       .should('contain', 'test user <test@example.com>');
+
+    cy.get('#requestContacts')
+      .should('contain', 'https://contact.example.com');
 
     cy.get('#requestContactConsent')
       .should('contain', 'true');
@@ -337,6 +341,11 @@ describe('Test add forge now request update', function() {
     const _email3_ = `<${email3}>`;
     const nameEmail3 = `${name3_}${_email3_}`;
 
+    const forge_contact_url = requestData.forge_contact_url;
+    const url = 'https://contact0-edited.example.com'
+    const url1 = 'https://contact1-added.example.com';
+    const url2 = 'https://contact2-deleted.example.com';
+
     cy.get('.forge_contact_email').should('have.length', 1);
     cy.get('[name="forge_contact_name"]').should('have.length', 1).and('have.attr', 'type', 'hidden');
     cy.get('[name="forge_contact_email"]').should('have.length', 1).and('have.attr', 'type', 'hidden');
@@ -375,6 +384,32 @@ describe('Test add forge now request update', function() {
     cy.get('[name="forge_contact_name"]').last().clear();
     cy.get('[name="forge_contact_email"]').last().typeVerify(email3);
 
+    cy.get('.forge_contact_url').should('have.length', 1);
+    cy.get('[name="forge_contact_url"]').should('have.length', 1).and('have.attr', 'type', 'hidden');
+
+    cy.get('.edit-contact-url').first().click();
+
+    cy.get('.forge_contact_url').should('have.length', 1);
+    cy.get('[name="forge_contact_url"]').should('have.length', 1).and('have.attr', 'type', 'url');
+
+    cy.get('[name="forge_contact_url"]').first().typeVerify(url);
+
+    cy.get('#add-contact-url').click();
+
+    cy.get('.forge_contact_url').should('have.length', 2);
+
+    cy.get('[name="forge_contact_url"]').last().typeVerify(url1);
+
+    cy.get('#add-contact-url').click();
+
+    cy.get('.forge_contact_url').should('have.length', 3);
+
+    cy.get('[name="forge_contact_url"]').last().typeVerify(url2);
+
+    cy.get('.remove-contact-url').last().click();
+
+    cy.get('.forge_contact_url').should('have.length', 2);
+
     const verifyContacts = () => {
 
       cy.get('#requestContacts')
@@ -384,6 +419,12 @@ describe('Test add forge now request update', function() {
         .and('not.contain', nameEmail2)
         .and('contain', email3)
         .and('not.contain', nameEmail3);
+
+      cy.get('#requestContacts')
+        .should('not.contain', forge_contact_url)
+        .and('contain', url)
+        .and('contain', url1)
+        .and('not.contain', url2);
 
     };
 

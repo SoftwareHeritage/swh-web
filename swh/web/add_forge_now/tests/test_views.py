@@ -30,6 +30,7 @@ def create_add_forge_requests(client, regular_user, regular_user2):
             "forge_url": f"https://gitlab.example{i:02d}.org",
             "forge_contact_email": f"admin@gitlab.example{i:02d}.org",
             "forge_contact_name": f"gitlab.example{i:02d}.org admin",
+            "forge_contact_url": f"https://contact.example{i:02d}.org/",
             "forge_contact_comment": "user marked as owner in forge members",
         }
 
@@ -47,6 +48,7 @@ def create_add_forge_requests(client, regular_user, regular_user2):
             "forge_url": f"https://gitea.example{i:02d}.org",
             "forge_contact_email": f"admin@gitea.example{i:02d}.org",
             "forge_contact_name": f"gitea.example{i:02d}.org admin",
+            "forge_contact_url": f"https://contact.example{i:02d}.org/",
             "forge_contact_comment": "user marked as owner in forge members",
         }
 
@@ -259,6 +261,7 @@ def test_create_add_forge_now_request_invalid_form_data(client, regular_user):
                 "forge_url": "bar",
                 "forge_contact_email": "baz",
                 "forge_contact_name": "foo",
+                "forge_contact_url": "foo",
             }
         ),
         status_code=400,
@@ -281,6 +284,7 @@ def test_create_add_forge_now_request_valid(client, regular_user):
                 "forge_url": "https://gitlab.example.org",
                 "forge_contact_email": "jonhdoe@example.org",
                 "forge_contact_name": "John Doe",
+                "forge_contact_url": "https://contact.example.org",
             }
         ),
         status_code=200,
@@ -302,6 +306,7 @@ def test_create_add_forge_now_request_valid_no_contact(client, regular_user):
                 "forge_url": "https://gitlab.example.org",
                 "forge_contact_name": "",
                 "forge_contact_email": "",
+                "forge_contact_url": "",
             }
         ),
         status_code=200,

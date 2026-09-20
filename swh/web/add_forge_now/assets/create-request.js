@@ -15,10 +15,12 @@ import userRequestsFilterCheckboxFn from 'utils/requests-filter-checkbox.ejs';
 import {dataTableCommonConfig} from 'utils/constants';
 import forgeAddContactButtonTemplate from './contact-form-add.ejs';
 import forgeDelContactEmailButtonTemplate from './contact-form-del-email.ejs';
+import forgeDelContactURLButtonTemplate from './contact-form-del-url.ejs';
 
 let requestBrowseTable;
 
 let forgeContactEmailTemplate;
+let forgeContactURLTemplate;
 
 const addForgeCheckboxId = 'swh-add-forge-user-filter';
 const userRequestsFilterCheckbox = userRequestsFilterCheckboxFn({
@@ -176,6 +178,7 @@ export function onCreateRequestPageLoad() {
 
     $('.forge_contact_email').before(forgeAddContactButtonTemplate());
     forgeContactEmailTemplate = $('.forge_contact_email').remove();
+    forgeContactURLTemplate = $('.forge_contact_url').remove();
   });
 }
 
@@ -708,4 +711,18 @@ function addForgeContactEmail() {
 export function addOneForgeContactEmail() {
   addForgeContactEmail();
   announceFormChanges('Added a forge contact email to the form');
+}
+
+function addForgeContactURL() {
+  const contact = forgeContactURLTemplate.clone();
+  contact.find('.col-md-12').toggleClass('col-md-12 col-md-11');
+  const deleteContact = $(forgeDelContactURLButtonTemplate());
+  return addForgeContact(contact, deleteContact);
+}
+
+export function addOneForgeContactURL() {
+  addForgeContactURL();
+  announceFormChanges('Added a forge contact URL to the form');
+}
+
 }

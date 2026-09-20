@@ -11,7 +11,7 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Prefetch
-from django.forms import CharField, EmailField, IntegerField, ModelForm
+from django.forms import CharField, EmailField, IntegerField, ModelForm, URLField
 from django.http import HttpResponseBadRequest
 from django.http.request import HttpRequest
 from django.http.response import HttpResponse, HttpResponseForbidden
@@ -20,7 +20,7 @@ from rest_framework import serializers
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from swh.web.add_forge_now.models import ForgeContactEmail
+from swh.web.add_forge_now.models import ForgeContactEmail, ForgeContactURL
 from swh.web.add_forge_now.models import Request as AddForgeRequest
 from swh.web.add_forge_now.models import RequestActorRole as AddForgeNowRequestActorRole
 from swh.web.add_forge_now.models import RequestHistory as AddForgeNowRequestHistory
@@ -41,6 +41,7 @@ def _block_while_testing():
 class AddForgeNowRequestForm(ModelForm):
     forge_contact_name = CharField(required=False)
     forge_contact_email = EmailField(required=False)
+    forge_contact_url = URLField(required=False)
     forge_contact_comment = CharField(
         required=False,
     )
@@ -89,10 +90,18 @@ class AddForgeNowRequestSerializer(serializers.ModelSerializer):
             slug_field="email",
         )
     )
+    forge_contact_urls: serializers.SlugRelatedField[ForgeContactURL] = (
+        serializers.SlugRelatedField(
+            many=True,
+            read_only=True,
+            slug_field="url",
+        )
+    )
 
     # For backwards compatibility
     forge_contact_name = serializers.SerializerMethodField()
     forge_contact_email = serializers.SerializerMethodField()
+    forge_contact_url = serializers.SerializerMethodField()
 
     class Meta:
         model = AddForgeRequest
@@ -107,6 +116,12 @@ class AddForgeNowRequestSerializer(serializers.ModelSerializer):
     def get_forge_contact_email(self, request):
         if contact := request.forge_contact_emails.order_by("id").first():
             return contact.email
+        else:
+            return None
+
+    def get_forge_contact_url(self, request):
+        if contact := request.forge_contact_urls.order_by("id").first():
+            return contact.url
         else:
             return None
 
@@ -159,6 +174,10 @@ def prefetch_request_related(request_query):
             "forge_contact_emails",
             queryset=ForgeContactEmail.objects.order_by("id"),
         ),
+        Prefetch(
+            "forge_contact_urls",
+            queryset=ForgeContactURL.objects.order_by("id"),
+        ),
     )
 
 
@@ -201,6 +220,7 @@ def api_add_forge_request_create(request: Union[HttpRequest, Request]) -> HttpRe
         :<json string forge_url: the base URL of the forge
         :<json array forge_contact_email: emails of administrators of the forge to contact
         :<json array forge_contact_name: the names of the administrators
+        :<json array forge_contact_url: the contact URLs of the administrators
         :<json string forge_contact_comment: to explain how Software Heritage can
             verify forge administrator info are valid
 
@@ -228,6 +248,7 @@ def api_add_forge_request_create(request: Union[HttpRequest, Request]) -> HttpRe
 
     query_names = query_data.getlist("forge_contact_name")
     query_emails = query_data.getlist("forge_contact_email")
+    query_urls = query_data.getlist("forge_contact_url")
 
     if form.errors:
         raise BadInputExc(json.dumps(form.errors))
@@ -265,6 +286,14 @@ def api_add_forge_request_create(request: Union[HttpRequest, Request]) -> HttpRe
         ]
     )
 
+    contact_urls = ForgeContactURL.objects.bulk_create(
+        [
+            ForgeContactURL(request=add_forge_request, url=url)
+            for url in query_urls
+            if url
+        ]
+    )
+
     add_forge_request.last_modified_date = request_history.date
     add_forge_request.save()
 
@@ -275,11 +304,13 @@ def api_add_forge_request_create(request: Union[HttpRequest, Request]) -> HttpRe
 
     names = [contact.name for contact in contact_emails]
     emails = [contact.email for contact in contact_emails]
+    urls = [contact.url for contact in contact_urls]
 
     data.update(
         {
             "forge_contact_names": names,
             "forge_contact_emails": emails,
+            "forge_contact_urls": urls,
         }
     )
 
@@ -288,6 +319,7 @@ def api_add_forge_request_create(request: Union[HttpRequest, Request]) -> HttpRe
         {
             "forge_contact_name": next(iter(names), None),
             "forge_contact_email": next(iter(emails), None),
+            "forge_contact_url": next(iter(urls), None),
         }
     )
 
@@ -445,6 +477,7 @@ def api_add_forge_request_contacts_update(
 
         :<json array forge_contact_email: the emails of the forge administrators
         :<json array forge_contact_name: the names of the forge administrators
+        :<json array forge_contact_url: the contact URLs of the forge administrators
 
         :statuscode 200: request successfully updated
         :statuscode 400: missing or invalid field values
@@ -473,6 +506,7 @@ def api_add_forge_request_contacts_update(
 
     query_names = query_data.getlist("forge_contact_name")
     query_emails = query_data.getlist("forge_contact_email")
+    query_urls = query_data.getlist("forge_contact_url")
 
     _block_while_testing()
 
@@ -485,15 +519,26 @@ def api_add_forge_request_contacts_update(
         ]
     )
 
+    ForgeContactURL.objects.filter(request=add_forge_request).delete()
+    contact_urls = ForgeContactURL.objects.bulk_create(
+        [
+            ForgeContactURL(request=add_forge_request, url=url)
+            for url in query_urls
+            if url
+        ]
+    )
+
     # Manually generate serialised add_forge_request data
     # since Django bulk_create isn't going to do that
 
     names = [contact.name for contact in contact_emails]
     emails = [contact.email for contact in contact_emails]
+    urls = [contact.url for contact in contact_urls]
 
     data = {
         "forge_contact_names": names,
         "forge_contact_emails": emails,
+        "forge_contact_urls": urls,
     }
 
     return Response(data=data, status=200)

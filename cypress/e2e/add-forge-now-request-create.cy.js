@@ -5,19 +5,23 @@
  * See top-level LICENSE file for more information
  */
 
-function populateForm(type, url, contact, email, consent, comment, add = true) {
+function populateForm(type, url, contact, email, contact_url, consent, comment, add = true) {
   cy.get('#swh-input-forge-type').select(type);
   if (url) {
     cy.get('#swh-input-forge-url').clear().type(url);
   }
   if (add) {
     if (contact || email) cy.get('#swh-add-forge-contact-email').click();
+    if (contact_url) cy.get('#swh-add-forge-contact-url').click();
   }
   if (contact) {
     cy.get('[name="forge_contact_name"]').first().clear().type(contact);
   }
   if (email) {
     cy.get('[name="forge_contact_email"]').first().clear().type(email);
+  }
+  if (contact_url) {
+    cy.get('[name="forge_contact_url"]').first().clear().type(contact_url);
   }
   if (comment) {
     cy.get('#swh-input-forge-comment').clear().type(comment);
@@ -82,7 +86,7 @@ describe('Browse requests list tests', function() {
     cy.get('#swh-input-forge-validate').invoke('val', 'off');
 
     // create requests for the user 'user'
-    populateForm('gitlab', 'https://gitlab.example.org/', 'admin', 'admin@example.org', 'on', '');
+    populateForm('gitlab', 'https://gitlab.example.org/', 'admin', 'admin@example.org', 'https://contact.example.org/', 'on', '');
     submitForm(this);
 
     cy.get('#userMessage')
@@ -106,9 +110,9 @@ describe('Browse requests list tests', function() {
     cy.userLogin();
     cy.visit(this.addForgeNowUrl);
 
-    populateForm('gitea', 'https://gitea.example.org/', 'admin', 'admin@example.org', 'on', '');
+    populateForm('gitea', 'https://gitea.example.org/', 'admin', 'admin@example.org', 'https://contact.example.org/', 'on', '');
     submitForm(this);
-    populateForm('cgit', 'https://cgit.example.org/', 'admin', 'admin@example.org', 'on', '', false);
+    populateForm('cgit', 'https://cgit.example.org/', 'admin', 'admin@example.org', 'https://contact.example.org/', 'on', '', false);
     submitForm(this);
 
     cy.get('#userMessage')
@@ -292,11 +296,19 @@ describe('Test add-forge-request creation', function() {
       .should('be.visible')
       .click();
 
+    cy.get('#swh-add-forge-contact-url')
+      .should('be.visible')
+      .click();
+
     cy.get('[name="forge_contact_name"]')
       .should('be.visible')
       .should('not.have.attr', 'required');
 
     cy.get('[name="forge_contact_email"]')
+      .should('be.visible')
+      .should('have.attr', 'required');
+
+    cy.get('[name="forge_contact_url"]')
       .should('be.visible')
       .should('have.attr', 'required');
 
@@ -325,7 +337,7 @@ describe('Test add-forge-request creation', function() {
   it('should update browse list on successful submission', function() {
     cy.userLogin();
     cy.visit(this.addForgeNowUrl);
-    populateForm('bitbucket', 'https://gitlab.example.com/', 'test', 'test@example.com', 'on', 'test comment');
+    populateForm('bitbucket', 'https://gitlab.example.com/', 'test', 'test@example.com', 'https://contact.example.com/', 'on', 'test comment');
     submitForm(this);
 
     cy.get('#userMessage')
@@ -349,7 +361,7 @@ describe('Test add-forge-request creation', function() {
     cy.userLogin();
     cy.visit(this.addForgeNowUrl);
 
-    populateForm('gitlab', 'https://gitlab.nocontact.example.com/', '', '', 'on', '');
+    populateForm('gitlab', 'https://gitlab.nocontact.example.com/', '', '', '', 'on', '');
 
     // Disable checking if the example GitLab has public repos
     cy.get('#swh-input-forge-validate').invoke('val', 'off');
@@ -364,11 +376,14 @@ describe('Test add-forge-request creation', function() {
     cy.userLogin();
     cy.visit(this.addForgeNowUrl);
 
-    populateForm('gitlab', 'https://gitlab.twocontacts.example.com/', 'info', 'info@example.org', 'on', '');
+    populateForm('gitlab', 'https://gitlab.twocontacts.example.com/', 'info', 'info@example.org', 'https://contact.example.org/', 'on', 'test comment');
 
     cy.get('#swh-add-forge-contact-email').click();
     cy.get('[name="forge_contact_name"]').eq(1).clear().type('gitlab admin');
     cy.get('[name="forge_contact_email"]').eq(1).clear().type('gitlab-admin@example.org');
+
+    cy.get('#swh-add-forge-contact-url').click();
+    cy.get('[name="forge_contact_url"]').eq(1).clear().type('https://it-support.twocontacts.example.com/');
 
     // Disable checking if the example GitLab has public repos
     cy.get('#swh-input-forge-validate').invoke('val', 'off');
@@ -382,7 +397,7 @@ describe('Test add-forge-request creation', function() {
   it('should show error message on conflict', function() {
     cy.userLogin();
     cy.visit(this.addForgeNowUrl);
-    populateForm('bitbucket', 'https://gitlab.example.com/', 'test', 'test@example.com', 'on', 'test comment');
+    populateForm('bitbucket', 'https://gitlab.example.com/', 'test', 'test@example.com', 'https://contact.example.com/', 'on', 'test comment');
     submitForm(this);
 
     submitForm(this); // Submitting the same data again
@@ -398,7 +413,7 @@ describe('Test add-forge-request creation', function() {
     cy.visit(this.addForgeNowUrl);
 
     populateForm(
-      'bitbucket', '', 'test', 'test@example.com', 'off', 'comment',
+      'bitbucket', '', 'test', 'test@example.com', 'https://contact.example.com/', 'off', 'comment',
     );
     submitForm(this);
 
@@ -421,7 +436,7 @@ describe('Test add-forge-request creation', function() {
     it(`should not validate form for such invalid forge URL: ${forgeURL}`, function() {
       cy.userLogin();
       cy.visit(this.addForgeNowUrl);
-      populateForm(forgeType, forgeURL, 'test', 'test@example.com', 'on', 'test comment');
+      populateForm(forgeType, forgeURL, 'test', 'test@example.com', 'https://contact.example.com/', 'on', 'test comment');
       submitForm(this);
 
       cy.get('#swh-input-forge-url')
@@ -434,7 +449,7 @@ describe('Test add-forge-request creation', function() {
   it('should submit and list add forge now request without javascript', function() {
     cy.userLogin();
     cy.visit(this.addForgeNowUrl, {script: false});
-    populateForm('gitlab', 'https://gitlab.example.com/no-js/', 'test', 'test@example.com', 'on', 'test comment', false);
+    populateForm('gitlab', 'https://gitlab.example.com/no-js/', 'test', 'test@example.com', 'https://contact.example.com/', 'on', 'test comment', false);
     submitForm(this, true);
 
     cy.get('.alert-success')

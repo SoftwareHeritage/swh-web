@@ -174,3 +174,19 @@ class ForgeContactEmail(models.Model):
 
     def __str__(self):
         return f"{self.name} <{self.email}>" if self.name else self.email
+
+
+class ForgeContactURL(models.Model):
+    request = models.ForeignKey(
+        "Request",
+        on_delete=models.DO_NOTHING,
+        related_name="forge_contact_urls",
+    )
+    url = models.URLField()
+
+    class Meta:
+        app_label = APP_LABEL
+        db_table = "forge_contact_url"
+
+    def __str__(self):
+        return self.url

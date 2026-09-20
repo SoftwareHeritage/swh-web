@@ -191,6 +191,10 @@ module.exports = (on, config) => {
         db.run('DELETE FROM forge_contact_email');
         db.run('DELETE FROM sqlite_sequence WHERE name="forge_contact_email"');
       });
+      db.serialize(function() {
+        db.run('DELETE FROM forge_contact_url');
+        db.run('DELETE FROM sqlite_sequence WHERE name="forge_contact_url"');
+      });
       db.close();
       return true;
     },

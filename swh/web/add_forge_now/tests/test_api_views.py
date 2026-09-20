@@ -44,6 +44,7 @@ ADD_FORGE_DATA_FORGE1: Dict = {
     "forge_url": "https://gitlab.example.org",
     "forge_contact_email": "admin@gitlab.example.org",
     "forge_contact_name": "gitlab.example.org admin",
+    "forge_contact_url": "https://www.example.org/contact/",
     "forge_contact_comment": "user marked as owner in forge members",
     "submitter_forward_username": True,
 }
@@ -53,6 +54,7 @@ ADD_FORGE_DATA_FORGE2: Dict = {
     "forge_url": "https://gitea.example.org",
     "forge_contact_email": "admin@gitea.example.org",
     "forge_contact_name": "gitea.example.org admin",
+    "forge_contact_url": "https://www.example.org/contact/",
     "forge_contact_comment": "user marked as owner in forge members",
     "submitter_forward_username": True,
 }
@@ -62,6 +64,7 @@ ADD_FORGE_DATA_FORGE3: Dict = {
     "forge_url": "https://heptapod.host/",
     "forge_contact_email": "admin@example.org",
     "forge_contact_name": "heptapod admin",
+    "forge_contact_url": "https://www.example.org/contact/",
     "forge_contact_comment": "",  # authorized empty or null comment
     "submitter_forward_username": False,
 }
@@ -83,6 +86,7 @@ ADD_FORGE_DATA_FORGE_EMPTY_NAME: Dict = {
     "forge_url": "https://gitlab.example.org/",
     "forge_contact_name": "",
     "forge_contact_email": "admin@example.org",
+    "forge_contact_url": "https://www.example.org/contact/",
     "forge_contact_comment": "empty forge admin contact email name",
     "submitter_forward_username": True,
 }
@@ -143,6 +147,7 @@ def test_add_forge_request_create_success_post(
         "forge_domain": urlparse(add_forge_data["forge_url"]).netloc,
         "forge_contact_names": [add_forge_data["forge_contact_name"]],
         "forge_contact_emails": [add_forge_data["forge_contact_email"]],
+        "forge_contact_urls": [add_forge_data["forge_contact_url"]],
         "issue_id": None,
     }
 
@@ -184,6 +189,7 @@ def test_add_forge_request_create_success_form_encoded(client, regular_user):
         "forge_domain": urlparse(ADD_FORGE_DATA_FORGE1["forge_url"]).netloc,
         "forge_contact_names": [ADD_FORGE_DATA_FORGE1["forge_contact_name"]],
         "forge_contact_emails": [ADD_FORGE_DATA_FORGE1["forge_contact_email"]],
+        "forge_contact_urls": [ADD_FORGE_DATA_FORGE1["forge_contact_url"]],
         "issue_id": None,
     }
 
@@ -433,6 +439,7 @@ def test_add_forge_request_list_moderator(
         "forge_domain": urlparse(ADD_FORGE_DATA_FORGE1["forge_url"]).netloc,
         "forge_contact_names": [ADD_FORGE_DATA_FORGE1["forge_contact_name"]],
         "forge_contact_emails": [ADD_FORGE_DATA_FORGE1["forge_contact_email"]],
+        "forge_contact_urls": [ADD_FORGE_DATA_FORGE1["forge_contact_url"]],
         "issue_id": None,
     }
 
@@ -449,6 +456,7 @@ def test_add_forge_request_list_moderator(
         "forge_domain": urlparse(ADD_FORGE_DATA_FORGE2["forge_url"]).netloc,
         "forge_contact_names": [ADD_FORGE_DATA_FORGE2["forge_contact_name"]],
         "forge_contact_emails": [ADD_FORGE_DATA_FORGE2["forge_contact_email"]],
+        "forge_contact_urls": [ADD_FORGE_DATA_FORGE2["forge_contact_url"]],
         "issue_id": None,
     }
 
@@ -596,6 +604,7 @@ def test_add_forge_request_get_moderator(api_client, regular_user, add_forge_mod
             "forge_domain": urlparse(ADD_FORGE_DATA_FORGE1["forge_url"]).netloc,
             "forge_contact_names": [ADD_FORGE_DATA_FORGE1["forge_contact_name"]],
             "forge_contact_emails": [ADD_FORGE_DATA_FORGE1["forge_contact_email"]],
+            "forge_contact_urls": [ADD_FORGE_DATA_FORGE1["forge_contact_url"]],
             "issue_id": None,
         }
     )

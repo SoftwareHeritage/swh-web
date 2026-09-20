@@ -24,7 +24,7 @@ from swh.web.add_forge_now.api_views import (
     AddForgeNowRequestStatus,
     prefetch_request_related,
 )
-from swh.web.add_forge_now.models import ForgeContactEmail
+from swh.web.add_forge_now.models import ForgeContactEmail, ForgeContactURL
 from swh.web.add_forge_now.models import Request as AddForgeRequest
 from swh.web.add_forge_now.models import RequestHistory
 from swh.web.auth.utils import is_add_forge_now_moderator
@@ -160,6 +160,14 @@ def create_request_create(request):
                             request.POST.getlist("forge_contact_email"),
                         )
                         if email
+                    ]
+                )
+
+                ForgeContactURL.objects.bulk_create(
+                    [
+                        ForgeContactURL(request=add_forge_request, url=url)
+                        for url in request.POST.getlist("forge_contact_url")
+                        if url
                     ]
                 )
 
