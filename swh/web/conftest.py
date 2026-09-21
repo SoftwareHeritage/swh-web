@@ -1340,6 +1340,7 @@ def django_db_setup(request, django_db_blocker, postgresql_proc):
     from django.conf import settings
 
     settings.AFN_ADD_PRODUCTION_GITLAB_ISSUE_IDS = False
+    settings.AFN_COMMENT_TO_HISTORY_MIGRATION_ERRORS = False
 
     settings.DATABASES["default"].update(
         {

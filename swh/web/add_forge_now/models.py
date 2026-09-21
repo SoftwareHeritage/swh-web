@@ -123,12 +123,6 @@ class Request(models.Model):
     # FIXME: shall we do create a user model inside the webapp instead?
     forge_type = models.TextField()
     forge_url = models.URLField()
-    forge_contact_comment = models.TextField(
-        blank=True,
-        default="",
-        help_text="Where did you find this contact information (url, ...)",
-    )
-
     last_moderator = models.TextField(default="None")
     last_modified_date = models.DateTimeField(null=True)
     issue_id = models.PositiveIntegerField(blank=True, null=True)

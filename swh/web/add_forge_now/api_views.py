@@ -51,7 +51,6 @@ class AddForgeNowRequestForm(ModelForm):
         fields = (
             "forge_type",
             "forge_url",
-            "forge_contact_comment",
             "submitter_forward_username",
         )
 
@@ -102,6 +101,7 @@ class AddForgeNowRequestSerializer(serializers.ModelSerializer):
     forge_contact_name = serializers.SerializerMethodField()
     forge_contact_email = serializers.SerializerMethodField()
     forge_contact_url = serializers.SerializerMethodField()
+    forge_contact_comment = serializers.SerializerMethodField()
 
     class Meta:
         model = AddForgeRequest
@@ -122,6 +122,12 @@ class AddForgeNowRequestSerializer(serializers.ModelSerializer):
     def get_forge_contact_url(self, request):
         if contact := request.forge_contact_urls.order_by("id").first():
             return contact.url
+        else:
+            return None
+
+    def get_forge_contact_comment(self, request):
+        if item := request.requesthistory_set.order_by("id").first():
+            return item.text
         else:
             return None
 
@@ -177,6 +183,10 @@ def prefetch_request_related(request_query):
         Prefetch(
             "forge_contact_urls",
             queryset=ForgeContactURL.objects.order_by("id"),
+        ),
+        Prefetch(
+            "requesthistory_set",
+            queryset=AddForgeNowRequestHistory.objects.order_by("id"),
         ),
     )
 
@@ -273,6 +283,7 @@ def api_add_forge_request_create(request: Union[HttpRequest, Request]) -> HttpRe
 
     request_history = AddForgeNowRequestHistory()
     request_history.request = add_forge_request
+    request_history.text = form.cleaned_data["forge_contact_comment"]
     request_history.new_status = AddForgeNowRequestStatus.PENDING.name
     request_history.actor = request.user.username
     request_history.actor_role = AddForgeNowRequestActorRole.SUBMITTER.name
@@ -320,6 +331,7 @@ def api_add_forge_request_create(request: Union[HttpRequest, Request]) -> HttpRe
             "forge_contact_name": next(iter(names), None),
             "forge_contact_email": next(iter(emails), None),
             "forge_contact_url": next(iter(urls), None),
+            "forge_contact_comment": form.cleaned_data["forge_contact_comment"],
         }
     )
 
@@ -649,9 +661,7 @@ def api_add_forge_request_get(request: Request, id: int):
     except ObjectDoesNotExist:
         raise BadInputExc("Request id does not exist")
 
-    request_history = AddForgeNowRequestHistory.objects.filter(
-        request=add_forge_request
-    ).order_by("id")
+    request_history = add_forge_request.requesthistory_set
 
     if is_add_forge_now_moderator(request.user):
         data = AddForgeNowRequestSerializer(add_forge_request).data

@@ -84,7 +84,6 @@ async function populateRequestDetails(requestId, nextStatusesFor) {
       `${swh.webapp.filterXSS(forgeRequest.forge_url)}</a>`;
     $('#requestURL').html(htmlForgeURL);
     $('#requestContactConsent').text(forgeRequest.submitter_forward_username);
-    $('#submitterMessage').text(forgeRequest.forge_contact_comment);
     $('#updateComment').val('');
     populateContacts(forgeRequest);
     populateRequestHistory(data.history);

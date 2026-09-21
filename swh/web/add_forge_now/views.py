@@ -145,6 +145,7 @@ def create_request_create(request):
 
                 request_history = AddForgeNowRequestHistory()
                 request_history.request = add_forge_request
+                request_history.text = form.cleaned_data["forge_contact_comment"]
                 request_history.new_status = AddForgeNowRequestStatus.PENDING.name
                 request_history.actor = request.user.username
                 request_history.actor_role = AddForgeNowRequestActorRole.SUBMITTER.name

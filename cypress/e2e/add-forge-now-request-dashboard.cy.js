@@ -120,9 +120,6 @@ describe('Test add forge now request dashboard load', function() {
 
     cy.get('#requestContactConsent')
       .should('contain', 'true');
-
-    cy.get('#submitterMessage')
-      .should('contain', 'test comment');
   });
 
   it('should show send message link', function() {
@@ -179,6 +176,10 @@ describe('Test add forge now request dashboard load', function() {
 
     cy.get('#requestHistory')
       .should('contain', 'From user (SUBMITTER)');
+
+    cy.get('#requestHistory')
+      .children()
+      .should('contain', 'test comment');
   });
 
   it('should load possible next status', function() {

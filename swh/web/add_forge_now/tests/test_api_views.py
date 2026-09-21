@@ -616,7 +616,7 @@ def test_add_forge_request_get_moderator(api_client, regular_user, add_forge_mod
         (
             {
                 "id": RequestHistory.objects.first().id,
-                "text": "",
+                "text": ADD_FORGE_DATA_FORGE1["forge_contact_comment"],
                 "actor": regular_user.username,
                 "actor_role": "SUBMITTER",
                 "date": resp.data["history"][0]["date"],
