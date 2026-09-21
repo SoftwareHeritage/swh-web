@@ -125,8 +125,11 @@ describe('Test add forge now request dashboard load', function() {
     cy.wait('@forgeRequestGet');
 
     cy.get('#contactForgeAdmin')
-      .should('have.attr', 'emailto')
-      .and('include', 'test@example.com');
+      .should('have.attr', 'emailTo')
+      .then(emailTo => {
+        expect(emailTo).to.include('test user ');
+        expect(emailTo).to.include('<test@example.com>');
+      });
 
     cy.get('#contactForgeAdmin')
       .should('have.attr', 'emailsubject')
