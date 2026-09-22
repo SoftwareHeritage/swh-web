@@ -121,13 +121,17 @@ function contactForgeAdmin(event) {
   const mailCc = encodeURIComponent($('#contactForgeAdmin').attr('emailCc'));
   const mailReply = encodeURIComponent($('#contactForgeAdmin').attr('emailReply'));
   const subject = encodeURIComponent($('#contactForgeAdmin').attr('emailSubject'));
+  const forgeAdminName = forgeRequest.forge_contact_name;
+  const forgeAdmin = forgeAdminName;
+  const forgeUrl = forgeRequest.forge_url;
+  const forgeUrlEnc = encodeURIComponent(forgeUrl);
   // select email template according to the status:
   let emailText = '';
   if (forgeRequest.status === 'PENDING') {
-    emailText = encodeURIComponent(initialEmailTemplate({'forgeUrl': forgeRequest.forge_url, 'forgeAdmin': forgeRequest.forge_contact_name}).trim().replace(/\n/g, '\r\n'));
+    emailText = encodeURIComponent(initialEmailTemplate({forgeUrl, forgeAdmin}).trim().replace(/\n/g, '\r\n'));
   }
   if (forgeRequest.status === 'FIRST_ORIGIN_LOADED') {
-    emailText = encodeURIComponent(successEmailTemplate({'forgeUrl': encodeURIComponent(forgeRequest.forge_url)}).trim().replace(/\n/g, '\r\n'));
+    emailText = encodeURIComponent(successEmailTemplate({forgeUrlEnc}).trim().replace(/\n/g, '\r\n'));
   }
   const w = window.open('', '_blank', '', true);
   w.location.href = `mailto:${mailTo}?Cc=${mailCc}&Reply-To=${mailReply}&Mail-Reply-To=${mailReply}&Mail-Followup-To=${mailReply}&Subject=${subject}&body=${emailText}`;
