@@ -57,21 +57,7 @@ async function populateRequestDetails(requestId, nextStatusesFor) {
     $('#requestContactConsent').text(forgeRequest.submitter_forward_username);
     $('#submitterMessage').text(forgeRequest.forge_contact_comment);
     $('#updateComment').val('');
-
-    const name = forgeRequest.forge_contact_name;
-    const email = forgeRequest.forge_contact_email;
-    const emailAddr = !name?.trim() ? email : `${name} <${email}>`;
-    $('#requestContact').text(emailAddr);
-
-    // Setting data for the email, now adding static data
-    const mods = 'Software Heritage Archival Moderators <archival@softwareheritage.org>';
-    const emailTo = emailAddr;
-    const emailCc = `Software Heritage AFNR#${forgeRequest.id} <${forgeRequest.inbound_email_address}>`;
-    const emailReply = `${emailCc}, ${mods}, ${emailTo}`;
-    $('#contactForgeAdmin').attr('emailTo', emailTo);
-    $('#contactForgeAdmin').attr('emailCc', emailCc);
-    $('#contactForgeAdmin').attr('emailReply', emailReply);
-    $('#contactForgeAdmin').attr('emailSubject', `Software Heritage archival notification for ${forgeRequest.forge_domain}`);
+    populateContacts(forgeRequest);
     populateRequestHistory(data.history);
     populateDecisionSelectOption(forgeRequest.status, nextStatusesFor);
   } catch (e) {
@@ -117,6 +103,23 @@ export function populateDecisionSelectOption(currentStatus, nextStatusesFor) {
   $('#decisionOptions').append(
     '<option hidden disabled selected value> -- Add a comment -- </option>',
   );
+}
+
+function populateContacts(data) {
+  const name = data.forge_contact_name;
+  const email = data.forge_contact_email;
+  const emailAddr = !name?.trim() ? email : `${name} <${email}>`;
+  $('#requestContact').text(emailAddr);
+
+  // Setting data for the email, now adding static data
+  const mods = 'Software Heritage Archival Moderators <archival@softwareheritage.org>';
+  const emailTo = emailAddr;
+  const emailCc = `Software Heritage AFNR#${forgeRequest.id} <${forgeRequest.inbound_email_address}>`;
+  const emailReply = `${emailCc}, ${mods}, ${emailTo}`;
+  $('#contactForgeAdmin').attr('emailTo', emailTo);
+  $('#contactForgeAdmin').attr('emailCc', emailCc);
+  $('#contactForgeAdmin').attr('emailReply', emailReply);
+  $('#contactForgeAdmin').attr('emailSubject', `Software Heritage archival notification for ${forgeRequest.forge_domain}`);
 }
 
 function contactForgeAdmin(event) {
