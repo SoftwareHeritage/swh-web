@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 # #define TO_substitute "(^((Original-)?(Resent-)?(To|Cc|Bcc)|\
 #   (X-Envelope|Apparently(-Resent)?)-To):(.*[^-a-zA-Z0-9_.])?)"
 
-HEADERS = (
+TO_HEADERS = (
     "to",
     "cc",
     "bcc",
@@ -38,16 +38,80 @@ HEADERS = (
     "apparently-resent-to",
 )
 
+FUTURE_TO_HEADERS = (
+    "reply-to",
+    "mail-reply-to",
+    "mail-followup-to",
+)
+
+# Partially cribbed from the procmail FROM macro:
+#
+# #define FROMMsubstitute "(^(((Resent-)?(From|Sender)|X-Envelope-From):|\
+# >?From )([^>]*[^(.%@a-z0-9])?(\
+
+FROM_HEADERS = (
+    "from",
+    "sender",
+    "original-from",
+    "original-sender",
+    "resent-from",
+    "resent-sender",
+    "originalresent-from",
+    "originalresent-sender",
+    "x-original-from",
+    "x-original-sender",
+)
+
+ENVELOPE_FROM_HEADERS = (
+    "envelope-from",
+    "x-envelope-from",
+    "return-path",
+)
+
+HEADERS = TO_HEADERS + FUTURE_TO_HEADERS + FROM_HEADERS + ENVELOPE_FROM_HEADERS
+
+
+def extract_senders(message: EmailMessage) -> List[Address]:
+    """Extract a list of senders of the `message`.
+
+    This uses all the fields in :data:`FROM_HEADERS` if any,
+    otherwise the fields in :data:`ENVELOPE_FROM_HEADERS`.
+    """
+    if senders := extract_addresses(message, FROM_HEADERS):
+        return senders
+    elif senders := extract_addresses(message, ENVELOPE_FROM_HEADERS):
+        return senders
+    else:
+        return []
+
 
 def extract_recipients(message: EmailMessage) -> List[Address]:
     """Extract a list of recipients of the `message`.
 
-    This uses all the fields in :data:`HEADERS`
+    This uses all the fields in :data:`TO_HEADERS`
+    """
+    return extract_addresses(message, TO_HEADERS)
+
+
+def extract_future_recipients(message: EmailMessage) -> List[Address]:
+    """Extract a list of future recipients of the `message`.
+
+    This uses all the fields in :data:`FUTURE_TO_HEADERS`
+    """
+    return extract_addresses(message, FUTURE_TO_HEADERS)
+
+
+def extract_addresses(
+    message: EmailMessage, headers: Tuple[str, ...] = HEADERS
+) -> List[Address]:
+    """Extract a list of addresses of the `message`.
+
+    This uses all the fields in :data:`HEADERS` by default
     """
 
     ret = []
 
-    for header_name in HEADERS:
+    for header_name in headers:
         for header in filter(
             lambda h: isinstance(h, AddressHeader), message.get_all(header_name, [])
         ):
