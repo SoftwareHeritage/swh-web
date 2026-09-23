@@ -10,7 +10,7 @@ import {initAccessibility} from 'admin-lte';
 import {
   csrfPost, errorMessageFromResponse, genLink, getHumanReadableDate,
   handleFetchError, validateUrl, textToHTML, dtUpdateSettings,
-  updateFeedback, updateValidity,
+  updateFeedback, updateValidity, maybePrivateURL,
 } from 'utils/functions';
 import userRequestsFilterCheckboxFn from 'utils/requests-filter-checkbox.ejs';
 import {dataTableCommonConfig} from 'utils/constants';
@@ -19,6 +19,8 @@ import forgeDelContactEmailButtonTemplate from './contact-form-del-email.ejs';
 import forgeDelContactURLButtonTemplate from './contact-form-del-url.ejs';
 import actionsDefault from './create-request-default-actions.ejs';
 import actionsDuplicate from './create-request-duplicate-actions.ejs';
+import invalidEmailActions from './create-request-invalid-email-actions.ejs';
+import invalidURLActions from './create-request-invalid-url-actions.ejs';
 
 let requestBrowseTable;
 
@@ -862,6 +864,13 @@ export function deleteForgeContact(el) {
   el.closest('div.row').remove();
 }
 
+export function inputNoValidateContact(el) {
+  const feedback = el.closest('.invalid-feedback');
+  const input = $(feedback).prevAll('input').first().get(0);
+  input.formNoValidate = true;
+  updateValidity(input, '');
+}
+
 function addForgeContactEmail() {
   const contact = forgeContactEmailTemplate.clone();
   contact.find('.col-md-7').toggleClass('col-md-7 col-md-6');
@@ -872,6 +881,53 @@ function addForgeContactEmail() {
 export function addOneForgeContactEmail() {
   addForgeContactEmail();
   announceFormChanges('Added a forge contact email to the form');
+}
+
+export function inputContactEmail(ev, el, validate = true) {
+  const contact = $(el).closest('.forge_contact_email');
+  const name = contact.find('[name="forge_contact_name"]').get(0);
+  const email = contact.find('[name="forge_contact_email"]').get(0);
+  if (validate) {
+    validateContactName(name, email);
+    if (el === email) {
+      validateContactEmail(email);
+    }
+  }
+}
+
+function validateContactName(name, email, report = false) {
+  const nameNotEmailLink = 'Must not be emails or links.';
+  const nameNotEmail = 'Must not be identical to email.';
+  const nameValidity = [];
+  if (name.validity.patternMismatch) {
+    nameValidity.push(nameNotEmailLink);
+  }
+  if (name.value && name.value === email.value) {
+    nameValidity.push(nameNotEmail);
+  }
+  return updateValidity(name, nameValidity.join('\n'), report);
+}
+
+function validateContactEmail(email, report = false) {
+  const emailValid = 'Must be a valid email address.';
+  const emailNotSubmitter = 'Should not be your email.';
+  const emailValidity = [];
+  let emailOverrideActions;
+  if (email.validity.typeMismatch) {
+    emailValidity.push(emailValid);
+  } else if (email.value === $('#submitter_email').val()) {
+    if (!email.formNoValidate) {
+      emailValidity.push(emailNotSubmitter);
+      emailOverrideActions = invalidEmailActions();
+    }
+  }
+  report = updateValidity(email, emailValidity.join('\n'), report);
+  if (emailOverrideActions) {
+    $(email).nextAll('.invalid-feedback').first().append(emailOverrideActions);
+  } else {
+    email.formNoValidate = false;
+  }
+  return report;
 }
 
 function addForgeContactURL() {
@@ -886,4 +942,40 @@ export function addOneForgeContactURL() {
   announceFormChanges('Added a forge contact URL to the form');
 }
 
+export function inputContactURL(ev, el, validate = true) {
+  if (validate) {
+    validateContactURL(el);
+  }
+}
+
+function validateContactURL(url, report = false) {
+  const urlNotPublic = 'Must be a public URL.';
+  const urlNotWeb = 'Should be a http/https URL.';
+  const urlValid = 'Must be a valid URL.';
+  const urlValidity = [];
+  let urlOverrideActions;
+  if (url.validity.typeMismatch) {
+    urlValidity.push(urlValid);
+  } else if (url.value) {
+    const parsedUrl = validateUrl(url.value);
+    if (parsedUrl) {
+      if (maybePrivateURL(parsedUrl)) {
+        urlValidity.push(urlNotPublic);
+      } else if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
+        if (!url.formNoValidate) {
+          urlValidity.push(urlNotWeb);
+          urlOverrideActions = invalidURLActions();
+        }
+      }
+    } else {
+      urlValidity.push(urlValid);
+    }
+  }
+  report = updateValidity(url, urlValidity.join('\n'), report);
+  if (urlOverrideActions) {
+    $(url).nextAll('.invalid-feedback').first().append(urlOverrideActions);
+  } else {
+    url.formNoValidate = false;
+  }
+  return report;
 }

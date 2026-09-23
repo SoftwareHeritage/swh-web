@@ -55,7 +55,9 @@ See top-level LICENSE file for more information
             <input type="text"
                    class="form-control"
                    name="forge_contact_name"
-                   id="swh-input-forge-contact-name">
+                   id="swh-input-forge-contact-name"
+                   pattern="^(?!.*@)(?!.*:\/\/)(?!www\.).*$"
+                   oninput="swh.add_forge_now.inputContactEmail(event, this)">
             <small class="form-text text-black-50">Name of the forge administrator.</small>
           </div>
           <div class="col-md-7">
@@ -63,7 +65,8 @@ See top-level LICENSE file for more information
             <input type="email"
                    class="form-control"
                    name="forge_contact_email"
-                   id="swh-input-forge-contact-email">
+                   id="swh-input-forge-contact-email"
+                   oninput="swh.add_forge_now.inputContactEmail(event, this)">
             <small class="form-text text-black-50">
               Email of the forge administrator. The given email address will not be used
               for any purpose outside the “add forge now” process.
@@ -76,7 +79,8 @@ See top-level LICENSE file for more information
             <input type="url"
                    class="form-control"
                    name="forge_contact_url"
-                   id="swh-input-forge-contact-url">
+                   id="swh-input-forge-contact-url"
+                   oninput="swh.add_forge_now.inputContactURL(event, this)">
             <small class="form-text text-black-50">Contact URL of the forge administrator.
               This could be a web contact form, or a social media account or any type of
             contact URL that the moderators will be able to access.</small>
@@ -84,6 +88,7 @@ See top-level LICENSE file for more information
         </div>
         <div class="row mt-3">
           <div class="form-check">
+            <input type="hidden" id="submitter_email" value="{{ user.email }}">
             <input class="form-check-input"
                    type="checkbox"
                    id="swh-input-consent-check"

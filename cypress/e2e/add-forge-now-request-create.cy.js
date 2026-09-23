@@ -603,7 +603,12 @@ describe('Test add-forge-request creation', function() {
 
   it('should show backend feedback in frontend feedback', function() {
     cy.userLogin();
-    cy.visit(this.addForgeNowUrl);
+    cy.visit(this.addForgeNowUrl, {
+      onBeforeLoad(win) {
+        // Accept invalid as hostname for this test
+        win.swhAcceptDomains.push('invalid');
+      }
+    });
 
     // email/URLs here pass frontend validation but not backend validation
     populateForm('cgit', 'http://invalid/', 'test name', 'test@invalid', 'https://invalid/contact', 'on', 'test comment');
@@ -623,6 +628,77 @@ describe('Test add-forge-request creation', function() {
       .siblings('.invalid-feedback')
       .first()
       .contains('Enter a valid URL');
+  });
+
+  it('should show errors for invalid contacts but allow some overrides', function() {
+    cy.userLogin();
+    cy.visit(this.addForgeNowUrl);
+
+    populateForm('cgit', 'https://cgit.example.org/', '', 'invalid email', 'invalid URL', 'on', 'test comment');
+
+    cy.get('[name="forge_contact_name"]')
+      .siblings('.invalid-feedback')
+      .should('not.exist');
+
+    cy.get('[name="forge_contact_email"]')
+      .siblings('.invalid-feedback')
+      .first()
+      .contains('Must be a valid email address');
+
+    cy.get('[name="forge_contact_url"]')
+      .siblings('.invalid-feedback')
+      .first()
+      .contains('Must be a valid URL');
+
+    populateForm('cgit', 'https://cgit.example.org/', 'user@example.org', 'user@example.org', 'ftp://ftp.example.org/contact/', 'on', 'test comment', false);
+
+    cy.get('[name="forge_contact_name"]')
+      .siblings('.invalid-feedback')
+      .first()
+      .within(() => {
+        cy.contains('Must not be emails or links');
+        cy.contains('Must not be identical to email');
+      });
+
+    cy.get('[name="forge_contact_email"]')
+      .siblings('.invalid-feedback')
+      .first()
+      .contains('Should not be your email');
+
+    cy.get('[name="forge_contact_url"]')
+      .siblings('.invalid-feedback')
+      .first()
+      .contains('Should be a http/https URL');
+
+    cy.get('[name="forge_contact_name"]').first().clear().type('test name');
+
+    cy.get('[name="forge_contact_email"]')
+      .siblings('.invalid-feedback')
+      .first()
+      .find('.add-formnovalidate')
+      .click();
+
+    cy.get('[name="forge_contact_email"]')
+      .siblings()
+      .find('.invalid-feedback')
+      .should('not.exist');
+
+    cy.get('[name="forge_contact_url"]')
+      .siblings('.invalid-feedback')
+      .first()
+      .find('.add-formnovalidate')
+      .click();
+
+    cy.get('[name="forge_contact_url"]')
+      .siblings()
+      .find('.invalid-feedback')
+      .should('not.exist');
+
+    submitForm(this);
+
+    cy.get('#userMessage')
+      .should('have.class', 'text-bg-success');
+
   });
 
   it('should submit and list add forge now request without javascript', function() {

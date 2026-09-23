@@ -7,7 +7,9 @@
 
 // utility functions
 
+import {Address4, Address6} from 'ip-address';
 import Cookies from 'js-cookie';
+import {parse as parseHostname} from 'tldts';
 
 export function handleFetchError(response, noRaiseForStatuses = []) {
   if (!response.ok && $.inArray(response.status, noRaiseForStatuses)) {
@@ -85,6 +87,45 @@ export function csrfPost(url, headers = {}, body = null) {
     method: 'POST',
     body: body,
   });
+}
+
+export function maybePrivateURL(url) {
+  try {
+    const IPv4 = new Address4(url.hostname);
+    if (IPv4.isPrivate()) {
+      return true;
+    }
+  } catch (_) {}
+  try {
+    const IPv6 = new Address6(url.hostname);
+    if (IPv6.isPrivate()) {
+      return true;
+    }
+  } catch (_) {}
+  const acceptDomains = ['onion', ...(window?.swhAcceptDomains ?? [])];
+  if (acceptDomains.includes(url.hostname)) {
+    return false;
+  }
+  const parsedHostname = parseHostname(url.hostname, {detectSpecialUse: true});
+  if (acceptDomains.includes(parsedHostname.domain)) {
+    return false;
+  }
+  if (acceptDomains.includes(parsedHostname.publicSuffix)) {
+    return false;
+  }
+  if (parsedHostname.isSpecialUse) {
+    return true;
+  }
+  const splitHostname = url.hostname.split('.');
+  if (splitHostname.length === 1) {
+    // single-item hostnames with no dots
+    return true;
+  }
+  if (splitHostname.length === 2 && splitHostname.at(-1) === '') {
+    // single-item hostnames with trailing dot
+    return true;
+  }
+  return false;
 }
 
 export function isGitRepoUrl(url, pathPrefix = '/') {

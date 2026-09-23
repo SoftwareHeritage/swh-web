@@ -159,3 +159,7 @@ Cypress.Commands.add('typeVerify', { prevSubject: 'element' }, (subject, value, 
            .type(value, options)
            .should('have.value', value);
 });
+
+Cypress.on('window:before:load', (win) => {
+  win.swhAcceptDomains = ['example', 'example.com', 'example.net', 'example.org'];
+});
