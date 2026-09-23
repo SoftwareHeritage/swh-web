@@ -138,6 +138,7 @@ export function onCreateRequestPageLoad() {
   $(() => {
     $('#requestCreateForm').on('submit', async function(event) {
       event.preventDefault();
+      $(this).find('#swh-input-form-submit').prop('disabled', true);
       if ($('#swh-input-forge-validate').val() === 'on') {
         try {
           await validateForgeContents();
@@ -155,6 +156,7 @@ export function onCreateRequestPageLoad() {
         $('#userMessage').removeClass('text-bg-danger');
         $('#userMessage').addClass('text-bg-success');
         requestBrowseTable.draw(); // redraw the table to update the list
+        $(this).find('#swh-input-form-submit').prop('disabled', false);
       } catch (errorResponse) {
         $('#userMessageDetail').empty();
 
@@ -171,6 +173,7 @@ export function onCreateRequestPageLoad() {
         $('#userMessage').text(errorMessage);
         $('#userMessage').removeClass('text-bg-success');
         $('#userMessage').addClass('text-bg-danger');
+        $(this).find('#swh-input-form-submit').prop('disabled', false);
       }
     });
 

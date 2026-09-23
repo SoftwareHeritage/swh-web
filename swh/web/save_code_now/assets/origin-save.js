@@ -301,6 +301,7 @@ export function initOriginSave() {
     $('#swh-save-origin-form').on('submit', async event => {
       event.preventDefault();
       event.stopPropagation();
+      $(this).find('swh-input-origin-save-submit').prop('disabled', true);
       $('.alert').alert('close');
       if (event.target.checkValidity()) {
         $(event.target).removeClass('was-validated');
@@ -341,6 +342,7 @@ export function initOriginSave() {
       } else {
         $(event.target).addClass('was-validated');
       }
+      $(this).find('swh-input-origin-save-submit').prop('disabled', false);
     });
 
     $('#swh-show-origin-save-requests-list').on('click', (event) => {
@@ -449,6 +451,7 @@ export function initTakeNewSnapshot() {
     $('#swh-take-new-snapshot-form').on('submit', event => {
       event.preventDefault();
       event.stopPropagation();
+      $(this).find('swh-take-new-snapshot-save-submit').prop('disabled', true);
 
       const originType = $('#swh-input-visit-type').val();
       const originUrl = $('#swh-input-origin-url').val();
@@ -468,6 +471,8 @@ export function initTakeNewSnapshot() {
                             $('#swh-take-new-snapshot-request-status').html(newSnapshotRequestUnknownErrorAlert);
                           }
                         });
+
+      $(this).find('swh-take-new-snapshot-save-submit').prop('disabled', false);
     });
   });
 }

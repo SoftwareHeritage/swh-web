@@ -33,7 +33,7 @@ function populateForm(type, url, contact, email, contact_url, consent, comment, 
   }
 }
 
-function submitForm(testEnv, noJs = false) {
+function submitForm(testEnv, noJs = false, double = false) {
   if (noJs) {
     cy.intercept('POST', testEnv.Urls.forge_add_create() + '**')
       .as('addForgeRequestCreate');
@@ -41,7 +41,15 @@ function submitForm(testEnv, noJs = false) {
     cy.intercept('POST', testEnv.Urls.api_1_add_forge_request_create() + '**')
       .as('addForgeRequestCreate');
   }
-  cy.get('#swh-input-form-submit').click();
+  if (double) {
+    // Invoke clicks via JavaScript since Cypress clicks get delayed and
+    // by then any buttons disabled during submit will be enabled again.
+    // If screenshots are added then the timing changes cause failure.
+    // This option is for testing race conditions during submission.
+    cy.get('#swh-input-form-submit').invoke('click').invoke('click');
+  } else {
+    cy.get('#swh-input-form-submit').click();
+  }
   cy.get('#requestCreateForm').then($form => {
     if ($form[0].checkValidity()) {
       cy.wait('@addForgeRequestCreate');
@@ -405,6 +413,42 @@ describe('Test add-forge-request creation', function() {
     cy.get('#userMessage')
       .should('have.class', 'text-bg-danger')
       .should('contain', 'already exists');
+  });
+
+  it('should show block repeated quick submissions', function() {
+    cy.task('db:add_forge_now:delete');
+    cy.userLogin();
+    cy.visit(this.addForgeNowUrl);
+
+    populateForm('forgejo', 'https://forgejo.example.org/', 'test', 'test@example.org', 'https://contact.example.org/', 'on', 'test comment');
+
+    // Quickly clicking the submit button twice
+    submitForm(this, false, true);
+
+    cy.wait(2000);
+
+    cy.get('#userMessage')
+      .should('have.class', 'text-bg-success');
+
+    cy.get('#swh-add-forge-requests-list-tab').click();
+
+    cy.wait('@addForgeRequestsList');
+    // ensure datatable got rendered
+    cy.wait(100);
+
+    cy.get('#add-forge-request-browse')
+      .should('be.visible')
+      .should('contain', 'forgejo.example.org');
+
+    cy.get('#add-forge-request-browse')
+      .should('be.visible')
+      .should('contain', 'Pending');
+
+    cy.get('table#add-forge-request-browse tbody tr')
+      .should('have.length', 1);
+
+    cy.get('@addForgeRequestCreate.all')
+      .should('have.length', 1);
   });
 
   it('should show error message', function() {

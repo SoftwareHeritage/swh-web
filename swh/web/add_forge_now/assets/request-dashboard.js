@@ -31,6 +31,7 @@ export function onRequestDashboardLoad(requestId, nextStatusesFor) {
     $('#updateRequestForm').on('submit', async function(event) {
       event.preventDefault();
       try {
+        $(this).find('#update-request-submit').prop('disabled', true);
         const response = await csrfPost($(this).attr('action'),
                                         {'Content-Type': 'application/x-www-form-urlencoded'},
                                         $(this).serialize());
@@ -39,10 +40,12 @@ export function onRequestDashboardLoad(requestId, nextStatusesFor) {
         $('#userMessage').removeClass('text-bg-danger');
         $('#userMessage').addClass('text-bg-success');
         populateRequestDetails(requestId, nextStatusesFor);
+        $(this).find('#update-request-submit').prop('disabled', false);
       } catch (response) {
         $('#userMessage').text('Sorry; Updating the request failed');
         $('#userMessage').removeClass('text-bg-success');
         $('#userMessage').addClass('text-bg-danger');
+        $(this).find('#update-request-submit').prop('disabled', false);
       }
     });
 

@@ -37,15 +37,18 @@ function processMailmapForm(formTitle, formHtml, formApiUrl) {
     event.stopPropagation();
     const postData = getMailmapDataFromForm();
     try {
+      $(this).find('swh-mailmap-form-submit').prop('disabled', true);
       const response = await csrfPost(
         formApiUrl, {'Content-Type': 'application/json'}, JSON.stringify(postData),
       );
       $('#swh-web-modal-html').modal('hide');
       handleFetchError(response);
       mailmapsTable.draw();
+      $(this).find('swh-mailmap-form-submit').prop('disabled', false);
     } catch (response) {
       const error = await response.text();
       swh.webapp.showModalMessage('Error', error);
+      $(this).find('swh-mailmap-form-submit').prop('disabled', false);
     }
   });
 }
