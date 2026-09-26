@@ -86,6 +86,7 @@ class RequestActorRole(enum.Enum):
     FORGE_ADMIN = "forge admin"
     EMAIL = "email"
     PIPELINE = "pipeline"
+    USER = "user"
 
     @classmethod
     def choices(cls):
@@ -93,8 +94,8 @@ class RequestActorRole(enum.Enum):
 
 
 class RequestHistory(models.Model):
-    """Comment or status change. This is commented or changed by either submitter or
-    moderator.
+    """Comment or status change. This is commented or changed by the submitter or
+    moderator, or another user.
 
     """
 

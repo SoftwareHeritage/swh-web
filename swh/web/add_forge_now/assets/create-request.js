@@ -17,6 +17,8 @@ import {dataTableCommonConfig} from 'utils/constants';
 import forgeAddContactButtonTemplate from './contact-form-add.ejs';
 import forgeDelContactEmailButtonTemplate from './contact-form-del-email.ejs';
 import forgeDelContactURLButtonTemplate from './contact-form-del-url.ejs';
+import actionsDefault from './create-request-default-actions.ejs';
+import actionsDuplicate from './create-request-duplicate-actions.ejs';
 
 let requestBrowseTable;
 
@@ -135,6 +137,146 @@ async function validateForgeContents() {
   }
 }
 
+export async function updateExistingForge() {
+  const requestId = $('#requestId').val();
+
+  try {
+    $(this).find('#updateConfirm').prop('disabled', true);
+
+    let update = $('#requestCreateForm').serializeArray();
+
+    if (!$('#updateType').prop('checked')) {
+      update = update.filter((item) => item.name !== 'forge_type');
+    }
+    if (!$('#updateEmails').prop('checked')) {
+      update = update.filter((item) => item.name !== 'forge_contact_name');
+      update = update.filter((item) => item.name !== 'forge_contact_email');
+    }
+    if (!$('#updateURLs').prop('checked')) {
+      update = update.filter((item) => item.name !== 'forge_contact_url');
+    }
+    if (!$('#updateComment').prop('checked')) {
+      update = update.filter((item) => item.name !== 'forge_contact_comment');
+    }
+
+    $('#userMessage').text(`Updating forge request #${requestId}`);
+    $('#userMessageDetail').empty();
+    $('#userMessage').removeClass('text-bg-danger');
+    $('#userMessage').addClass('text-bg-info');
+
+    const response = await csrfPost(Urls.api_1_add_forge_request_revise(requestId),
+                                    {'Content-Type': 'application/x-www-form-urlencoded'},
+                                    $.param(update));
+
+    handleFetchError(response);
+
+    $('#userMessage').text(`Updated forge request #${requestId}`);
+    $('#userMessageDetail').empty();
+    $('#userMessage').removeClass('text-bg-info');
+    $('#userMessage').addClass('text-bg-success');
+
+    $(this).find('#updateExpanded').collapse('hide');
+    $(this).find('#updateConfirm').prop('disabled', false);
+  } catch (e) {
+
+    $(this).find('#updateConfirm').prop('disabled', false);
+    if (e instanceof Response) {
+      $('#userMessage').text(`Error updating forge request #${requestId}`);
+      $('#userMessageDetail').text(`HTTP ${e.status} ${e.statusText}`);
+      $('#userMessage').removeClass('text-bg-info');
+      $('#userMessage').addClass('text-bg-success');
+    } else {
+      // Unknown exception, pass it through
+      throw e;
+    }
+
+  }
+}
+
+export function clearMessage() {
+  $('#userMessageActions').empty();
+  $('#userMessageDetail').empty();
+  $('#userMessage').empty();
+  $('#userMessage').removeClass('text-bg-danger');
+  $('#userMessage').removeClass('text-bg-success');
+  $('#userMessage').removeClass('text-bg-info');
+}
+
+export function clearForm() {
+  $('#requestCreateForm').trigger('reset');
+  $('.forge_contact_email').remove();
+  $('.forge_contact_url').remove();
+  clearMessage();
+}
+
+async function addDuplicateForgeActions(errorRsp, errorMsg) {
+  const requestIdRe = /^"Request for forge already exists \(id (\d+)\)"$/;
+  let requestId = errorRsp.headers.get('X-SWH-AFNR') || errorMsg.match(requestIdRe)?.[1];
+  if (!isNaN(requestId = parseInt(requestId)) && requestId) {
+    try {
+      $('#userMessageDetail').text(`Fetching forge request #${requestId}`);
+
+      const response = await fetch(Urls.api_1_add_forge_request_get(requestId));
+      handleFetchError(response);
+      const data = await response.json();
+      const forgeRequest = data.request;
+
+      $('#userMessageDetail').empty();
+
+      const oldType = forgeRequest.forge_type;
+      const newType = $('#swh-input-forge-type').val();
+
+      const comment = $('#swh-input-forge-comment').val();
+
+      const findRequest = addForgeToParams(Urls.forge_add_list(), ['search']);
+      const saveCode = addForgeToParams(Urls.origin_save_list(), ['origin_url', 'search']);
+      const findCode = addForgeToParams(Urls.browse_search(), ['q']);
+
+      $('#userMessageActions').replaceWith(actionsDuplicate({
+        requestId,
+        oldType,
+        newType,
+        findRequest,
+        findCode,
+        saveCode,
+      }));
+
+      if (oldType === newType && !comment) {
+        $('#updateExpander').remove();
+        $('#updateExpanded').remove();
+      } else {
+        if (oldType === newType) $('#updateType').remove();
+        if (!comment) $('#updateComment').remove();
+      }
+
+      $('#userMessageActions')[0].scrollIntoView({behavior: 'smooth'});
+    } catch (e) {
+      if (e instanceof Response) {
+        $('#userMessageDetail').text(`Failed to fetch request #${requestId}`);
+      } else {
+        // Unknown exception, pass it through
+        throw e;
+      }
+    }
+  }
+}
+
+function addDefaultActions() {
+  const saveCode = addForgeToParams(Urls.forge_add_list(), ['search', 'origin_url']);
+  const findCode = addForgeToParams(Urls.browse_search(), ['q']);
+  $('#userMessageActions').replaceWith(actionsDefault({findCode, saveCode}));
+}
+
+function addForgeToParams(href, params) {
+  const forgeUrl = $('#swh-input-forge-url').val();
+  for (const param of params) {
+    const url = new URL(href, window.location.origin);
+    if (forgeUrl) url.searchParams.set(param, forgeUrl);
+    else url.searchParams.delete(param);
+    return url.href;
+  }
+}
+
 export function onCreateRequestPageLoad() {
   $(() => {
     $('#requestCreateForm').on('submit', async function(event) {
@@ -156,6 +298,7 @@ export function onCreateRequestPageLoad() {
         $('#userMessage').text('Your request has been submitted');
         $('#userMessage').removeClass('text-bg-danger');
         $('#userMessage').addClass('text-bg-success');
+        addDefaultActions();
         requestBrowseTable.draw(); // redraw the table to update the list
         $(this).find('#swh-input-form-submit').prop('disabled', false);
       } catch (errorResponse) {
@@ -167,11 +310,13 @@ export function onCreateRequestPageLoad() {
         if (errorResponse.status === 409) {
           errorMessage = errorData;
           updateFeedback({forge_url: [errorMessage]});
+          addDuplicateForgeActions(errorResponse, errorMessage);
         } else { // assuming json response
           // const exception = errorData['exception'];
           [errorMessage, errorReasons] = errorMessageFromResponse(
             errorData, 'An unknown error occurred during the request creation');
           updateFeedback(errorReasons);
+          addDefaultActions();
         }
         $('#userMessage').text(errorMessage);
         $('#userMessage').removeClass('text-bg-success');

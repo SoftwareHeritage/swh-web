@@ -273,6 +273,7 @@ def api_add_forge_request_create(request: Union[HttpRequest, Request]) -> HttpRe
         return Response(
             f"Request for forge already exists (id {existing_request.id})",
             status=409,  # Conflict
+            headers={"X-SWH-AFNR": str(existing_request.id)},
         )
 
     assert isinstance(request.user, User)
@@ -453,6 +454,144 @@ def api_add_forge_request_update(
     if request_history.new_status is not None:
         add_forge_request.status = request_history.new_status
 
+    add_forge_request.last_moderator = request_history.actor
+    add_forge_request.last_modified_date = request_history.date
+    add_forge_request.save()
+
+    data = serializer(add_forge_request).data
+    return Response(data=data, status=200)
+
+
+@api_route(
+    r"/add-forge/request/(?P<id>[0-9]+)/revise/",
+    "api-1-add-forge-request-revise",
+    methods=["POST"],
+    api_urls=add_forge_now_api_urls,
+)
+@api_doc("/add-forge/request/revise", category="Request archival", tags=["hidden"])
+@format_docstring()
+@transaction.atomic
+def api_add_forge_request_revise(
+    request: Union[HttpRequest, Request], id: int
+) -> HttpResponse:
+    """
+    .. http:post:: /api/1/add-forge/request/(id)/revise/
+
+        Revise a request to add a forge to the list of those crawled regularly
+        by Software Heritage.
+
+        .. warning::
+            That endpoint is not publicly available and requires authentication
+            in order to be able to request it.
+
+        {common_headers}
+
+        :<json string forge_type: the type of forge
+        :<json string forge_url: the base URL of the forge
+        :<json array forge_contact_email: emails of administrators of the forge to contact
+        :<json array forge_contact_name: the names of the administrators
+        :<json array forge_contact_url: the contact URLs of the administrators
+        :<json string forge_contact_comment: to explain how Software Heritage can
+            verify forge administrator info are valid
+
+        :statuscode 200: request successfully updated
+        :statuscode 400: missing or invalid field values
+        :statuscode 403: user is not a moderator
+    """
+    if not request.user.is_authenticated:
+        return HttpResponseForbidden(
+            "You must be authenticated to revise a new add-forge request"
+        )
+
+    if request.user.has_perm(ADD_FORGE_PIPELINE_PERMISSION):
+        return HttpResponseForbidden("You not do not have update access")
+
+    add_forge_request = prefetch_request_related(
+        AddForgeRequest.objects.filter(id=id).select_for_update()
+    ).first()
+
+    if add_forge_request is None:
+        return HttpResponseBadRequest("Invalid request id")
+
+    if is_add_forge_now_moderator(request.user):
+        actor_role = AddForgeNowRequestActorRole.MODERATOR.name
+    elif add_forge_request.submitter_name == request.user.username:
+        actor_role = AddForgeNowRequestActorRole.SUBMITTER.name
+    else:
+        actor_role = AddForgeNowRequestActorRole.USER.name
+
+    serializer = (
+        AddForgeNowRequestSerializer
+        if is_add_forge_now_moderator(request.user)
+        else AddForgeNowRequestPublicSerializer
+    )
+
+    if isinstance(request, Request):
+        # request submitted with request body in JSON (goes through DRF)
+        query_data = get_query_data_as_lists(request)
+    else:
+        # request submitted with request body in form encoded format
+        # (directly handled by Django)
+        query_data = request.POST
+
+    _block_while_testing()
+
+    forge_url = query_data.get("forge_url")
+
+    if add_forge_request.forge_url != forge_url:
+        return HttpResponseBadRequest("Invalid forge URL")
+
+    comment = query_data.get("forge_contact_comment", "").strip()
+    forge_type = query_data.get("forge_type")
+    query_names = query_data.getlist("forge_contact_name")
+    query_emails = query_data.getlist("forge_contact_email")
+    query_urls = query_data.getlist("forge_contact_url")
+
+    if not (comment or forge_type or query_names or query_emails or query_urls):
+        return HttpResponseBadRequest("Invalid forge data")
+
+    comments = [comment, ""] if comment else []
+
+    if forge_type:
+        old_forge_type = add_forge_request.forge_type
+        comments.append(f"Changed from {old_forge_type} to {forge_type}")
+        add_forge_request.forge_type = forge_type
+
+    contact_emails = add_forge_request.forge_contact_emails
+    existing_emails = contact_emails.values_list("email", flat=True)
+    if added_contact_emails := ForgeContactEmail.objects.bulk_create(
+        [
+            ForgeContactEmail(request=add_forge_request, name=name, email=email)
+            for name, email in zip(query_names, query_emails)
+            if email and email not in existing_emails
+        ]
+    ):
+        count_emails = len(added_contact_emails)
+        email_ = "emails" if count_emails > 1 else "email"
+        comments.append(f"Added {count_emails} contact {email_}")
+
+    contact_urls = add_forge_request.forge_contact_urls
+    existing_urls = contact_urls.values_list("url", flat=True)
+    if added_contact_urls := ForgeContactURL.objects.bulk_create(
+        [
+            ForgeContactURL(request=add_forge_request, url=url)
+            for url in query_urls
+            if url and url not in existing_urls
+        ]
+    ):
+        count_urls = len(added_contact_urls)
+        url_ = "URLs" if count_urls > 1 else "URL"
+        comments.append(f"Added {count_urls} contact {url_}")
+
+    request_history = AddForgeNowRequestHistory()
+    request_history.request = add_forge_request
+    request_history.text = "\n".join(comments)
+    request_history.new_status = AddForgeNowRequestStatus.FEEDBACK_TO_HANDLE.name
+    request_history.actor = request.user.username
+    request_history.actor_role = actor_role
+    request_history.save()
+
+    add_forge_request.status = request_history.new_status
     add_forge_request.last_moderator = request_history.actor
     add_forge_request.last_modified_date = request_history.date
     add_forge_request.save()

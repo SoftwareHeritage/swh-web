@@ -1,0 +1,76 @@
+<%#
+  Copyright (C) 2026  The Software Heritage developers
+  See the AUTHORS file at the top-level directory of this distribution
+  License: GNU Affero General Public License version 3, or any later version
+  See top-level LICENSE file for more information
+%>
+
+<div id="userMessageActions"
+     class="rounded border p-1 d-inline-flex flex-column">
+  <a class="btn bt-secondary"
+     href="<%= findRequest %>">
+    Find existing request
+  </a>
+  <button class="btn bt-secondary"
+    type="button"
+    id="updateExpander"
+    data-bs-toggle="collapse"
+    data-bs-target="#updateExpanded"
+    aria-expanded="false"
+    aria-controls="updateExpanded">
+    Update existing request
+  </button>
+  <div class="collapse" id="updateExpanded">
+    <div class="card card-body d-flex flex-column p-1">
+      <div class="d-flex flex-column align-items-start">
+      <input type="hidden" id="requestId" value="<%= requestId %>">
+        <label class="form-check-label d-inline-flex">
+          <input class="form-check-input me-2"
+                type="checkbox"
+                id="updateType">
+          Change from <%= oldType %> to <%= newType %>
+        </label>
+        <label class="form-check-label d-inline-flex">
+          <input class="form-check-input me-2"
+                type="checkbox"
+                id="updateEmails">
+          Add missing email contacts
+        </label>
+        <label class="form-check-label d-inline-flex">
+          <input class="form-check-input me-2"
+                type="checkbox"
+                id="updateURLs">
+          Add missing URL contacts
+        </label>
+        <label class="form-check-label d-inline-flex">
+          <input class="form-check-input me-2"
+                type="checkbox"
+                id="updateComment">
+          Add comment as feedback
+        </label>
+      </div>
+      <button type="button"
+              class="btn btn-secondary"
+              id="updateConfirm"
+              onclick="swh.add_forge_now.updateExistingForge()">
+        Confirm updates
+      </button>
+    </div>
+  </div>
+  <button class="btn btn-secondary"
+          onclick="swh.add_forge_now.clearMessage()">
+    Edit this request
+  </button>
+  <button class="btn btn-secondary"
+          onclick="swh.add_forge_now.clearForm()">
+    Create new request
+  </button>
+  <a class="btn btn-secondary"
+     href="<%= saveCode %>">
+    Save code from forge
+  </a>
+  <a class="btn btn-secondary"
+     href="<%= findCode %>">
+    Find code from forge
+  </a>
+</div>

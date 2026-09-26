@@ -402,17 +402,94 @@ describe('Test add-forge-request creation', function() {
       .should('have.class', 'text-bg-success');
   });
 
-  it('should show error message on conflict', function() {
+  it('should show error message on conflict but allow updating details', function() {
+    cy.task('db:add_forge_now:delete');
     cy.userLogin();
     cy.visit(this.addForgeNowUrl);
-    populateForm('bitbucket', 'https://gitlab.example.com/', 'test', 'test@example.com', 'https://contact.example.com/', 'on', 'test comment');
+    populateForm('bitbucket', 'https://gitlab.example.com/', 'test name', 'test@example.com', 'https://contact.example.com/', 'on', 'test comment');
     submitForm(this);
+    cy.contains('logout').click();
 
-    submitForm(this); // Submitting the same data again
+    cy.user2Login();
+    cy.visit(this.addForgeNowUrl);
+    // Modify the submission details except the URL
+    populateForm('gitlab', 'https://gitlab.example.com/', 'test2 name', 'test2@example.com', 'https://contact2.example.com/', 'on', 'test2 comment');
+
+    // Add a second URL contact to check comment language later
+    cy.get('#swh-add-forge-contact-url').click();
+    cy.get('[name="forge_contact_url"]').eq(1).clear().type('https://contact3.example.com/');
+
+    // Disable checking if the example GitLab has public repos
+    cy.get('#swh-input-forge-validate').invoke('val', 'off');
+
+    submitForm(this); // Submitting the same forge URL again with different details
 
     cy.get('#userMessage')
       .should('have.class', 'text-bg-danger')
       .should('contain', 'already exists');
+
+    cy.get('#userMessageActions')
+      .should('not.be.empty');
+
+    cy.get('#requestId')
+    .invoke('val')
+    .then((requestId) => {
+      cy.intercept('POST', `${this.Urls.api_1_add_forge_request_revise(requestId)}**`)
+        .as('addForgeRequestRevise');
+
+      cy.get('#updateExpander').click();
+
+      cy.get('#updateType').check();
+      cy.get('#updateEmails').check();
+      cy.get('#updateURLs').check();
+      cy.get('#updateComment').check();
+
+      cy.get('#updateConfirm').click();
+
+      cy.wait('@addForgeRequestRevise');
+
+      cy.get('#userMessage')
+        .should('have.class', 'text-bg-success')
+        .should('contain', `Updated forge request #${requestId}`);
+
+      cy.contains('logout').click();
+
+      cy.adminLogin();
+      cy.intercept(`${this.Urls.api_1_add_forge_request_get(requestId)}**`).as('forgeRequestGet');
+      cy.visit(this.Urls.add_forge_now_request_dashboard(requestId));
+      cy.wait('@forgeRequestGet');
+
+      cy.get('#requestStatus').contains('Feedback to handle');
+
+      cy.get('#requestType').contains('gitlab');
+
+      cy.get('#requestContacts').contains('test name');
+      cy.get('#requestContacts').contains('test@example.com');
+      cy.get('#requestContacts').contains('https://contact.example.com/');
+      cy.get('#requestContacts').contains('test2 name');
+      cy.get('#requestContacts').contains('test2@example.com');
+      cy.get('#requestContacts').contains('https://contact2.example.com/');
+      cy.get('#requestContacts').contains('https://contact3.example.com/');
+
+      cy.get('#requestHistory').contains('test comment');
+      cy.get('#requestHistory').contains('test2 comment');
+
+      cy.get('.history-item').first().find('.btn').click();
+      cy.get('.history-item').last().find('.btn').click();
+
+      cy.get('.history-item').first().find('.btn')
+        .should('contain', 'From user (SUBMITTER) on ');
+      cy.get('.history-item').first().find('pre')
+        .should('contain', 'test comment')
+
+      cy.get('.history-item').last().find('.btn')
+        .should('contain', 'From user2 (USER) on ');
+      cy.get('.history-item').last().find('pre')
+        .should('contain', 'test2 comment')
+        .and('contain', 'Changed from bitbucket to gitlab')
+        .and('contain', 'Added 1 contact email')
+        .and('contain', 'Added 2 contact URLs');
+    });
   });
 
   it('should show block repeated quick submissions', function() {

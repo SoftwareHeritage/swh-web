@@ -1,0 +1,26 @@
+<%#
+  Copyright (C) 2026  The Software Heritage developers
+  See the AUTHORS file at the top-level directory of this distribution
+  License: GNU Affero General Public License version 3, or any later version
+  See top-level LICENSE file for more information
+%>
+
+<div id="userMessageActions"
+     class="rounded border p-1 d-inline-flex flex-column">
+  <button class="btn btn-secondary"
+          onclick="swh.add_forge_now.clearMessage()">
+    Edit this request
+  </button>
+  <button class="btn btn-secondary"
+          onclick="swh.add_forge_now.clearForm()">
+    Create new request
+  </button>
+  <a class="btn btn-secondary"
+     href="<%= saveCode %>">
+    Save code from forge
+  </a>
+  <a class="btn btn-secondary"
+     href="<%= findCode %>">
+    Find code from forge
+  </a>
+</div>
