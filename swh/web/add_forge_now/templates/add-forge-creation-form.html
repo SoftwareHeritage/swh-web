@@ -19,8 +19,7 @@ See top-level LICENSE file for more information
     {% else %}
       <form method="POST"
             action="{% url 'forge-add-create' %}"
-            id="requestCreateForm"
-            class="collapse show">
+            id="requestCreateForm">
         {% csrf_token %}
         <div class="row g-3">
           <div class="col-md-5">
