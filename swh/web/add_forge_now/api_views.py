@@ -45,6 +45,10 @@ class AddForgeNowRequestForm(ModelForm):
     forge_contact_comment = CharField(
         required=False,
     )
+    new_status = CharField(
+        max_length=200,
+        required=False,
+    )
 
     class Meta:
         model = AddForgeRequest
@@ -233,6 +237,8 @@ def api_add_forge_request_create(request: Union[HttpRequest, Request]) -> HttpRe
         :<json array forge_contact_url: the contact URLs of the administrators
         :<json string forge_contact_comment: to explain how Software Heritage can
             verify forge administrator info are valid
+        :<json string new_status: use SUSPENDED when there are no public repos
+                                  other values are ignored and PENDING used instead
 
         :statuscode 201: request successfully created
         :statuscode 400: missing or invalid field values
@@ -285,7 +291,11 @@ def api_add_forge_request_create(request: Union[HttpRequest, Request]) -> HttpRe
     request_history = AddForgeNowRequestHistory()
     request_history.request = add_forge_request
     request_history.text = form.cleaned_data["forge_contact_comment"]
-    request_history.new_status = AddForgeNowRequestStatus.PENDING.name
+    request_history.new_status = (
+        AddForgeNowRequestStatus.SUSPENDED.name
+        if form.cleaned_data["new_status"] == "SUSPENDED"
+        else AddForgeNowRequestStatus.PENDING.name
+    )
     request_history.actor = request.user.username
     request_history.actor_role = AddForgeNowRequestActorRole.SUBMITTER.name
     request_history.save()
@@ -306,6 +316,7 @@ def api_add_forge_request_create(request: Union[HttpRequest, Request]) -> HttpRe
         ]
     )
 
+    add_forge_request.status = request_history.new_status
     add_forge_request.last_modified_date = request_history.date
     add_forge_request.save()
 

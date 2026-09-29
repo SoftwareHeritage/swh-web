@@ -282,11 +282,19 @@ export function onCreateRequestPageLoad() {
     $('#requestCreateForm').on('submit', async function(event) {
       event.preventDefault();
       $(this).find('#swh-input-form-submit').prop('disabled', true);
+      let keepMessageDetail = false;
       if ($('#swh-input-forge-validate').val() === 'on') {
         try {
           await validateForgeContents();
         } catch (error) {
-          return;
+          if (error instanceof EmptyGitLabError) {
+            keepMessageDetail = true;
+            $('#userMessageDetail').append('<br/>Suspended until public projects exist');
+            $('<input type="hidden" name="new_status" value="SUSPENDED">').appendTo('form');
+          } else {
+            $('[name="new_status"]').remove();
+            return;
+          }
         }
       }
       try {
@@ -294,7 +302,9 @@ export function onCreateRequestPageLoad() {
                                         {'Content-Type': 'application/x-www-form-urlencoded'},
                                         $(this).serialize());
         handleFetchError(response);
-        $('#userMessageDetail').empty();
+        if (!keepMessageDetail) {
+          $('#userMessageDetail').empty();
+        }
         $('#userMessage').text('Your request has been submitted');
         $('#userMessage').removeClass('text-bg-danger');
         $('#userMessage').addClass('text-bg-success');

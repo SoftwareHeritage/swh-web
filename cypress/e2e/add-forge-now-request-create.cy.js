@@ -365,6 +365,40 @@ describe('Test add-forge-request creation', function() {
       .should('contain', 'Pending');
   });
 
+  it('should submit empty gitlab as suspended', function() {
+    cy.userLogin();
+    cy.visit(this.addForgeNowUrl);
+
+    cy.intercept('GET', 'https://empty.gitlab.example.com/api/v4/projects?per_page=1', {
+      statusCode: 200,
+      body: [],
+    }).as('gitlabProjectsAPI');
+
+    populateForm('gitlab', 'https://empty.gitlab.example.com/', 'test', 'test@example.com', 'https://contact.example.com/', 'on', 'test comment');
+    submitForm(this);
+
+    cy.wait('@gitlabProjectsAPI');
+
+    cy.get('#userMessage')
+      .should('have.class', 'text-bg-success');
+
+    cy.get('#userMessageDetail')
+      .should('contain', 'Suspended');
+
+    // click the link to the list in the form footer
+    cy.get('#swh-show-forge-add-requests-list').click();
+
+    cy.wait('@addForgeRequestsList');
+
+    cy.get('#add-forge-request-browse')
+      .should('be.visible')
+      .should('contain', 'empty.gitlab.example.com');
+
+    cy.get('#add-forge-request-browse')
+      .should('be.visible')
+      .should('contain', 'Suspended');
+  });
+
   it('should show success for no contact', function() {
     cy.userLogin();
     cy.visit(this.addForgeNowUrl);
