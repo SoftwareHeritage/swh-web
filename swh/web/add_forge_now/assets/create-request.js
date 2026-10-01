@@ -10,6 +10,7 @@ import {initAccessibility} from 'admin-lte';
 import {
   csrfPost, errorMessageFromResponse, genLink, getHumanReadableDate,
   handleFetchError, validateUrl, textToHTML, dtUpdateSettings,
+  updateFeedback,
 } from 'utils/functions';
 import userRequestsFilterCheckboxFn from 'utils/requests-filter-checkbox.ejs';
 import {dataTableCommonConfig} from 'utils/constants';
@@ -160,15 +161,17 @@ export function onCreateRequestPageLoad() {
       } catch (errorResponse) {
         $('#userMessageDetail').empty();
 
-        let errorMessage;
+        let errorMessage, errorReasons;
         const errorData = await errorResponse.json();
         // if (errorResponse.content_type === 'text/plain') { // does not work?
         if (errorResponse.status === 409) {
           errorMessage = errorData;
+          updateFeedback({forge_url: [errorMessage]});
         } else { // assuming json response
           // const exception = errorData['exception'];
-          errorMessage = errorMessageFromResponse(
+          [errorMessage, errorReasons] = errorMessageFromResponse(
             errorData, 'An unknown error occurred during the request creation');
+          updateFeedback(errorReasons);
         }
         $('#userMessage').text(errorMessage);
         $('#userMessage').removeClass('text-bg-success');

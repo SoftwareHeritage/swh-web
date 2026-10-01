@@ -490,6 +490,30 @@ describe('Test add-forge-request creation', function() {
     });
   });
 
+  it('should show backend feedback in frontend feedback', function() {
+    cy.userLogin();
+    cy.visit(this.addForgeNowUrl);
+
+    // email/URLs here pass frontend validation but not backend validation
+    populateForm('cgit', 'http://invalid/', 'test name', 'test@invalid', 'https://invalid/contact', 'on', 'test comment');
+    submitForm(this);
+
+    cy.get('[name="forge_url"]')
+      .siblings('.invalid-feedback')
+      .first()
+      .contains('Enter a valid URL');
+
+    cy.get('[name="forge_contact_email"]')
+      .siblings('.invalid-feedback')
+      .first()
+      .contains('Enter a valid email');
+
+    cy.get('[name="forge_contact_url"]')
+      .siblings('.invalid-feedback')
+      .first()
+      .contains('Enter a valid URL');
+  });
+
   it('should submit and list add forge now request without javascript', function() {
     cy.userLogin();
     cy.visit(this.addForgeNowUrl, {script: false});

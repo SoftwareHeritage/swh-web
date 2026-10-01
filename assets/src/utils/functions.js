@@ -27,17 +27,46 @@ export function handleFetchErrors(responses, noRaiseForStatuses = []) {
 
 export function errorMessageFromResponse(errorData, defaultMessage) {
   let errorMessage = '';
+  let errorReasons = {};
   try {
-    const reason = JSON.parse(errorData['reason']);
-    Object.entries(reason).forEach((keys, _) => {
-      const key = keys[0];
-      const message = keys[1][0]; // take only the first issue
+    errorReasons = JSON.parse(errorData['reason']);
+    Object.entries(errorReasons).forEach(([key, messages]) => {
+      const message = messages[0]; // take only the first issue
       errorMessage += `\n${key}: ${message}`;
     });
   } catch (_) {
     errorMessage = errorData['reason']; // can't parse it, leave it raw
   }
-  return errorMessage ? `Error: ${errorMessage}` : defaultMessage;
+  return [errorMessage ? `Error: ${errorMessage}` : defaultMessage, errorReasons];
+}
+
+export function updateValidity(el, custom, report = false) {
+  el.setCustomValidity(custom);
+  if (report ? el.reportValidity() : el.checkValidity()) {
+    el.classList.remove('is-invalid');
+    $(el).nextAll('.invalid-feedback').remove();
+    return report;
+  } else {
+    return false;
+  }
+}
+
+export function removeFeedback() {
+  $('form :input').each((_, el) => {
+    el.setCustomValidity('');
+    el.classList.remove('is-invalid');
+  });
+  $('form .invalid-feedback').each((_, el) => el.remove());
+}
+
+export function updateFeedback(errorReasons) {
+  removeFeedback();
+  var report = true;
+  for (const [key, messages] of Object.entries(errorReasons)) {
+    for (const el of document.getElementsByName(key)) {
+      report = updateValidity(el, messages.join('\n'), report);
+    };
+  }
 }
 
 export function staticAsset(asset, origin) {

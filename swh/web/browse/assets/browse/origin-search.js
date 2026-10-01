@@ -5,7 +5,7 @@
  * See top-level LICENSE file for more information
  */
 
-import {errorMessageFromResponse, handleFetchError, isArchivedOrigin} from 'utils/functions';
+import {errorMessageFromResponse, updateFeedback, handleFetchError, isArchivedOrigin} from 'utils/functions';
 
 const limit = 100;
 const linksPrev = [];
@@ -161,9 +161,11 @@ async function searchOrigins(searchUrl) {
     $('.swh-loading').removeClass('show');
     inSearch = false;
     $('#swh-origin-search-results').hide();
-    $('#swh-no-result').text(errorMessageFromResponse(
-      errorData, 'An unknown error occurred while searching origins'));
+    const [errorMessage, errorReasons] = errorMessageFromResponse(
+      errorData, 'An unknown error occurred while searching origins');
+    $('#swh-no-result').text(errorMessage);
     $('#swh-no-result').show();
+    updateFeedback(errorReasons);
   }
 }
 
