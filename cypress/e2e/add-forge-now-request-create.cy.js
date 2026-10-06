@@ -22,7 +22,11 @@ function populateForm(type, url, contact, email, consent, comment, add = true) {
   if (comment) {
     cy.get('#swh-input-forge-comment').clear().type(comment);
   }
-  cy.get('#swh-input-consent-check').click({force: consent === 'on'});
+  if (consent === 'on') {
+    cy.get('#swh-input-consent-check').check();
+  } else {
+    cy.get('#swh-input-consent-check').uncheck();
+  }
 }
 
 function submitForm(testEnv, noJs = false) {
