@@ -10,7 +10,7 @@ import {initAccessibility} from 'admin-lte';
 import {
   csrfPost, errorMessageFromResponse, genLink, getHumanReadableDate,
   handleFetchError, validateUrl, textToHTML, dtUpdateSettings,
-  updateFeedback,
+  updateFeedback, updateValidity,
 } from 'utils/functions';
 import userRequestsFilterCheckboxFn from 'utils/requests-filter-checkbox.ejs';
 import {dataTableCommonConfig} from 'utils/constants';
@@ -53,7 +53,7 @@ function apiErrorGitLabInstance(api, apiIssue, error) {
   $('#userMessageDetail').html(errorHTML);
   $('#userMessage').removeClass('text-bg-info');
   $('#userMessage').addClass('text-bg-danger');
-  $('#swh-input-forge-url').get(0).setCustomValidity(errorVal);
+  updateValidity($('#swh-input-forge-url').get(0), errorVal, true);
   throw error;
 }
 
@@ -63,7 +63,7 @@ function emptyGitLabInstance(forgeTypeName, apiIssue) {
   $('#userMessageDetail').text(error);
   $('#userMessage').removeClass('text-bg-info');
   $('#userMessage').addClass('text-bg-danger');
-  $('#swh-input-forge-url').get(0).setCustomValidity(error);
+  updateValidity($('#swh-input-forge-url').get(0), error, true);
   throw new EmptyGitLabError(error);
 }
 
@@ -679,7 +679,7 @@ export function validateForgeUrl(input) {
       Remove everything after both of those.`
       .replace(/^\s+/, '').replace(/\n[ \t]+/g, '\n');
   }
-  input.setCustomValidity(customValidity);
+  updateValidity(input, customValidity);
 }
 
 function addForgeContact(contact, deleteContact) {
