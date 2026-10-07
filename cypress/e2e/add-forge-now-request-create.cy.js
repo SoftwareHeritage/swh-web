@@ -78,6 +78,9 @@ describe('Browse requests list tests', function() {
     populateForm('gitlab', 'https://gitlab.example.org/', 'admin', 'admin@example.org', 'on', '');
     submitForm(this);
 
+    cy.get('#userMessage')
+      .should('have.class', 'text-bg-success');
+
     // user requests filter checkbox should be in the DOM
     cy.get('#swh-add-forge-requests-list-tab').click();
     cy.get('#swh-add-forge-user-filter').should('exist');
@@ -100,6 +103,9 @@ describe('Browse requests list tests', function() {
     submitForm(this);
     populateForm('cgit', 'https://cgit.example.org/', 'admin', 'admin@example.org', 'on', '');
     submitForm(this);
+
+    cy.get('#userMessage')
+      .should('have.class', 'text-bg-success');
 
     // user requests filter checkbox should be in the DOM
     cy.get('#swh-add-forge-requests-list-tab').click();
@@ -305,6 +311,9 @@ describe('Test add-forge-request creation', function() {
     cy.visit(this.addForgeNowUrl);
     populateForm('bitbucket', 'https://gitlab.example.com/', 'test', 'test@example.com', 'on', 'test comment');
     submitForm(this);
+
+    cy.get('#userMessage')
+      .should('have.class', 'text-bg-success');
 
     // click the link to the list in the form footer
     cy.get('#swh-show-forge-add-requests-list').click();
