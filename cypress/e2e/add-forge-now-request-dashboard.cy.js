@@ -19,7 +19,7 @@ const requestData = {
   forge_contact_comment: 'test comment',
 };
 
-function createDummyRequest(urls) {
+function createDummyRequest(urls, comment) {
   cy.task('db:add_forge_now:delete');
   cy.userLogin();
 
@@ -27,7 +27,7 @@ function createDummyRequest(urls) {
     cy.request({
       method: 'POST',
       url: urls.api_1_add_forge_request_create(),
-      body: requestData,
+      body: {...requestData, ...(comment != null && {forge_contact_comment: comment})},
       headers: {
         'X-CSRFToken': token,
       },
@@ -198,9 +198,10 @@ function populateAndSubmitForm() {
 }
 
 describe('Test add forge now request update', function() {
+  let comment;
 
   beforeEach(function() {
-    createDummyRequest(this.Urls).then(() => {
+    createDummyRequest(this.Urls, comment).then(() => {
 
       this.url = this.Urls.add_forge_now_request_dashboard(requestId);
       cy.adminLogin();
@@ -296,6 +297,59 @@ describe('Test add forge now request update', function() {
             .to.equal(emailSrc);
         });
       });
+  });
+
+  context('Empty initial comment', () => {
+    beforeEach(() => { comment = ''; });
+
+    it('should allow history text selection and hide empty posts', function() {
+      populateAndSubmitForm();
+      cy.wait('@forgeRequestUpdate');
+      cy.wait('@forgeRequestGet');
+
+      cy.get('#requestHistory')
+        .children()
+        .should('have.length', 2);
+
+      cy.get('#historyItem0')
+        .find('a')
+        .should('have.class', 'pe-none')
+        .and('not.have.attr', 'data-bs-toggle');
+
+      cy.get('#historyItem0')
+        .parent()
+        .and('not.have.class', 'border-dark');
+
+      cy.get('#historyItemBody0')
+        .should('not.exist');
+
+      cy.get('#historyItem1')
+        .find('a')
+        .should('have.class', 'pe-auto')
+        .and('have.attr', 'data-bs-toggle', 'collapse');
+
+      cy.get('#historyItem1')
+        .parent()
+        .should('have.class', 'border-dark');
+
+      cy.get('#historyItemBody1')
+        .should('have.class', 'collapse')
+        .and('not.be.visible');
+
+      cy.get('#historyItem0')
+        .find('a')
+        .click({ force: true });
+
+      cy.get('.history-item').first().find('pre')
+        .should('not.exist');
+
+      cy.get('#historyItem1')
+        .find('a')
+        .click();
+
+      cy.get('.history-item').last().find('pre')
+        .should('contain', 'update comment')
+    });
   });
 
   it('should show an error on API failure', function() {

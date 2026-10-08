@@ -1,15 +1,30 @@
 <%#
-	Copyright (C) 2022-2024  The Software Heritage developers
+	Copyright (C) 2022-2026  The Software Heritage developers
 	See the AUTHORS file at the top-level directory of this distribution
 	License: GNU Affero General Public License version 3, or any later version
 	See top-level LICENSE file for more information
 %>
+
+<%_
+	let body = !!event.text || event.message_source_url !== null;
+	let border = body ? ' border-dark' : '';
+	let pe_cls = body ? 'pe-auto' : 'pe-none';
+_%>
+
 <div class="history-item">
-	<div class="card border-dark">
+	<div class="card<%= border %>">
 		<div class="card-header" id="historyItem<%= index %>">
 			<h2 class="mb-0">
-				<button class="btn btn-link" type="button" data-bs-toggle="collapse" data-bs-target="#historyItemBody<%= index %>"
-								aria-expanded="true" aria-controls="collapse$<%= index %>">
+				<a
+					class="btn btn-link user-select-auto <%= pe_cls %>"
+					role="button"
+					<%_ if (body) { -%>
+					data-bs-toggle="collapse"
+					data-bs-target="#historyItemBody<%= index %>"
+					aria-expanded="false"
+					aria-controls="collapse$<%= index %>"
+					<%_ } _%>
+				>
 								From <%= event.actor %> (<%= event.actor_role %>) on <%= getHumanReadableDate(event.date) %>
 					<%if (event.new_status !== null) { %>
 					<span style="padding-left: 10px;">New status:</span> <%= swh.add_forge_now.formatRequestStatusName(event.new_status) %>
@@ -17,6 +32,7 @@
 				</button>
 			</h2>
 		</div>
+		<%_ if (body) { -%>
 		<div id="historyItemBody<%= index%>" class="collapse" aria-labelledby="historyItem<%= index %>" data-parent="#requestHistory">
 			<div class="card-body">
 				<%if (event.text) { %>
@@ -32,5 +48,6 @@
 				<% } %>
 			</div>
 		</div>
+		<%_ } -%>
 	</div>
 </div>
