@@ -230,7 +230,7 @@ describe('Test add forge now request update', function() {
       .should('have.class', 'text-bg-success');
   });
 
-  it('should update the dashboard after submit', function() {
+  it('should update the history after submit', function() {
     populateAndSubmitForm();
 
     // Making sure the UI is updated after the submit
@@ -259,7 +259,7 @@ describe('Test add forge now request update', function() {
       .should('have.length', 6);
   });
 
-  it('should update the dashboard after receiving email', function() {
+  it('should update the history after receiving email', function() {
     const emailSrc = genEmailSrc();
     cy.task('processAddForgeNowInboundEmail', emailSrc);
 
