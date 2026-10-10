@@ -14,7 +14,8 @@
            title="Forge contact URL"
            aria-label="Forge contact URL"
            placeholder="e.g. https://www.example.org/contact/"
-           value="<%= url %>">
+           value="<%= url %>"
+           oninput="swh.add_forge_now.inputContactURL(event, this, false)">
   </div>
   <div class="col-sm-1">
     <button type="button"

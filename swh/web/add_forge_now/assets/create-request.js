@@ -6,6 +6,8 @@
  */
 
 import {initAccessibility} from 'admin-lte';
+import {parseOneAddress, parseAddressList} from 'email-addresses';
+import getUrls from 'get-urls';
 
 import {
   csrfPost, errorMessageFromResponse, genLink, getHumanReadableDate,
@@ -871,6 +873,10 @@ export function inputNoValidateContact(el) {
   updateValidity(input, '');
 }
 
+export function addForgeContactsFocus(el) {
+  el.setSelectionRange(0, 0);
+}
+
 function addForgeContactEmail() {
   const contact = forgeContactEmailTemplate.clone();
   contact.find('.col-md-7').toggleClass('col-md-7 col-md-6');
@@ -887,7 +893,14 @@ export function inputContactEmail(ev, el, validate = true) {
   const contact = $(el).closest('.forge_contact_email');
   const name = contact.find('[name="forge_contact_name"]').get(0);
   const email = contact.find('[name="forge_contact_email"]').get(0);
-  if (validate) {
+  if (ev.inputType === 'insertFromPaste') {
+    const address = parseOneAddress(ev.data);
+    updateContactEmail(name, email, address);
+    if (validate) {
+      var report = validateContactName(name, email, true);
+      validateContactEmail(email, report);
+    }
+  } else if (validate) {
     validateContactName(name, email);
     if (el === email) {
       validateContactEmail(email);
@@ -930,6 +943,45 @@ function validateContactEmail(email, report = false) {
   return report;
 }
 
+export async function addForgeContactEmailsClick(el, create = addForgeContactEmail) {
+  addForgeContactEmails(await navigator.clipboard.readText(), create);
+  el.blur();
+}
+
+export function addForgeContactEmailsInput(ev, el, create = addForgeContactEmail, validate = true) {
+  if (ev.inputType === 'insertFromPaste') {
+    addForgeContactEmails(ev.data, create, validate);
+  }
+  el.value = el.defaultValue;
+  el.setSelectionRange(0, 0);
+  el.blur();
+}
+
+function addForgeContactEmails(emailsText, createContactEmail, validate) {
+  var report = true;
+  const addresses = parseAddressList(emailsText);
+  if (Array.isArray(addresses) && addresses.length) {
+    for (const address of addresses) {
+      const contact = createContactEmail();
+      const name = contact.find('[name="forge_contact_name"]').get(0);
+      const email = contact.find('[name="forge_contact_email"]').get(0);
+      updateContactEmail(name, email, address);
+      if (validate) {
+        report = validateContactName(name, email, report);
+        report = validateContactEmail(email, report);
+      }
+    }
+    announceFormChanges('Added some forge contact emails to the form');
+  }
+}
+
+function updateContactEmail(name, email, address) {
+  if (address) {
+    if (name) name.value = address.name;
+    if (email) email.value = address.address;
+  }
+}
+
 function addForgeContactURL() {
   const contact = forgeContactURLTemplate.clone();
   contact.find('.col-md-12').toggleClass('col-md-12 col-md-11');
@@ -943,7 +995,14 @@ export function addOneForgeContactURL() {
 }
 
 export function inputContactURL(ev, el, validate = true) {
-  if (validate) {
+  if (ev.inputType === 'insertFromPaste') {
+    if (el.value.startsWith('www.')) {
+      $(el).val((_, www) => `http://${www}`);
+    }
+    if (validate) {
+      validateContactURL(el, true);
+    }
+  } else if (validate) {
     validateContactURL(el);
   }
 }
@@ -978,4 +1037,40 @@ function validateContactURL(url, report = false) {
     url.formNoValidate = false;
   }
   return report;
+}
+
+export async function addForgeContactURLsClick(el, create = addForgeContactURL) {
+  addForgeContactURLs(await navigator.clipboard.readText(), create);
+  el.blur();
+}
+
+export function addForgeContactURLsInput(ev, el, create = addForgeContactURL, validate = true) {
+  if (ev.inputType === 'insertFromPaste') {
+    addForgeContactURLs(ev.data, create, validate);
+  }
+  el.value = el.defaultValue;
+  el.setSelectionRange(0, 0);
+  el.blur();
+}
+
+function addForgeContactURLs(urlsText, createContactURL, validate) {
+  var report = true;
+  const urls = getUrls(urlsText);
+  if (urls instanceof Set && urls.size > 0) {
+    for (const url of urls) {
+      const contact = createContactURL();
+      const contactURL = contact.find('[name="forge_contact_url"]').get(0);
+      updateContactURL(contactURL, url);
+      if (validate) {
+        report = validateContactURL(contactURL, report);
+      }
+    }
+    announceFormChanges('Added some forge contact URLs to the form');
+  }
+}
+
+function updateContactURL(contactURL, url) {
+  if (contactURL && url) {
+    contactURL.value = url;
+  }
 }

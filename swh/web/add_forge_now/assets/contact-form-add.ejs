@@ -13,10 +13,38 @@
           onclick="swh.add_forge_now.addOneForgeContactEmail()">
     <i class="mdi mdi-fw mdi-email-plus" aria-hidden="true"></i>Add forge contact email
   </button>
+  <input type="text"
+         role="button"
+         class="btn btn-secondary"
+         id="swh-add-forge-contact-emails"
+         value="Paste forge contact email(s)"
+         aria-label="Paste forge contact email(s)"
+         title="Click the button and select Paste, focus the field and paste, or middle-click paste.
+Expects an email header value; name and email pairs separated by commas:
+Person One <one@example.org>, Person Two <two@example.org>"
+         aria-description="Click the button and select Paste, focus the field and paste, or middle-click paste.
+Expects an email header value; name and email pairs separated by commas:
+Person One <one@example.org>, Person Two <two@example.org>"
+         onfocus="swh.add_forge_now.addForgeContactsFocus(this)"
+         onclick="swh.add_forge_now.addForgeContactEmailsClick(this)"
+         oninput="swh.add_forge_now.addForgeContactEmailsInput(event, this)">
   <button type="button"
           class="btn btn-secondary"
           id="swh-add-forge-contact-url"
           onclick="swh.add_forge_now.addOneForgeContactURL()">
     <i class="mdi mdi-fw mdi-link-plus" aria-hidden="true"></i>Add forge contact URL
   </button>
+  <input type="text"
+         role="button"
+         class="btn btn-secondary"
+         id="swh-add-forge-contact-urls"
+         value="Paste forge contact URL(s)"
+         aria-label="Paste forge contact URL(s)"
+         title="Click the button and select Paste, focus the field and paste, or middle-click paste.
+Finds URLs in a larger body of text. May find weird URLs or alter URLs."
+         aria-description="Click the button and select Paste, focus the field and paste, or middle-click paste.
+Finds URLs in a larger body of text. May find weird URLs or alter URLs."
+         onfocus="swh.add_forge_now.addForgeContactsFocus(this)"
+         onclick="swh.add_forge_now.addForgeContactURLsClick(this)"
+         oninput="swh.add_forge_now.addForgeContactURLsInput(event, this)">
 </div>

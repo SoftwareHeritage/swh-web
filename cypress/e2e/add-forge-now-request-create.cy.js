@@ -436,6 +436,102 @@ describe('Test add-forge-request creation', function() {
       .should('have.class', 'text-bg-success');
   });
 
+  it('should convert pastes into valid contacts', function() {
+    cy.userLogin();
+    cy.visit(this.addForgeNowUrl);
+
+    const name = "test name";
+    const name_ = `${name} `;
+    const email = "test@example.org";
+    const _email_ = `<${email}>`;
+    const nameEmail = `${name_}${_email_}`;
+
+    const name1 = "test1 name";
+    const name1_ = `${name1} `;
+    const email1 = "test1@example.org";
+    const _email1_ = `<${email1}>`;
+    const nameEmail1 = `${name1_}${_email1_}`;
+
+    const name2 = "test2 name";
+    const name2_ = `${name2} `;
+    const email2 = "test2@example.org";
+    const _email2_ = `<${email2}>`;
+    const nameEmail2 = `${name2_}${_email2_}`;
+
+    const nameEmails12 = `${nameEmail1}, ${nameEmail2}`;
+
+    const url = 'www.example.org/contact';
+    const http_url = `http://${url}`;
+    const url1 = 'https://contact1.example.org/form';
+    const url2 = 'https://contact2.example.org/form';
+    const urls12 = `${url1} ${url2}`
+
+    cy.get('.forge_contact_email').should('not.exist');
+    cy.get('[name="forge_contact_name"]').should('not.exist');
+    cy.get('[name="forge_contact_email"]').should('not.exist');
+
+    cy.get('#swh-add-forge-contact-email').click();
+
+    cy.get('.forge_contact_email').should('have.length', 1);
+    cy.get('[name="forge_contact_name"]').should('have.length', 1).and('have.attr', 'type', 'text');
+    cy.get('[name="forge_contact_email"]').should('have.length', 1).and('have.attr', 'type', 'email');
+
+    cy.get('[name="forge_contact_name"]')
+      .invoke('val', nameEmail)
+      .trigger('input', { eventConstructor: 'InputEvent', inputType: 'insertFromPaste', data: nameEmail });
+
+    cy.get('.forge_contact_email').should('have.length', 1);
+    cy.get('[name="forge_contact_name"]').should('have.value', name);
+    cy.get('[name="forge_contact_email"]').should('have.value', email);
+
+    cy.get('#swh-add-forge-contact-emails')
+      .invoke('val', nameEmails12)
+      .trigger('input', { eventConstructor: 'InputEvent', inputType: 'insertFromPaste', data: nameEmails12 });
+
+    cy.get('#swh-add-forge-contact-emails')
+      .then((el) => {
+        expect(el.value).to.equal(el.defaultValue);
+      });
+
+    cy.get('.forge_contact_email').should('have.length', 3);
+    cy.get('[name="forge_contact_name"]').eq(0).should('have.value', name);
+    cy.get('[name="forge_contact_email"]').eq(0).should('have.value', email);
+    cy.get('[name="forge_contact_name"]').eq(1).should('have.value', name1);
+    cy.get('[name="forge_contact_email"]').eq(1).should('have.value', email1);
+    cy.get('[name="forge_contact_name"]').eq(2).should('have.value', name2);
+    cy.get('[name="forge_contact_email"]').eq(2).should('have.value', email2);
+
+    cy.get('.forge_contact_url').should('not.exist');
+    cy.get('[name="forge_contact_url"]').should('not.exist');
+
+    cy.get('#swh-add-forge-contact-url').click();
+
+    cy.get('.forge_contact_url').should('have.length', 1);
+    cy.get('[name="forge_contact_url"]').should('have.length', 1).and('have.attr', 'type', 'url');
+
+    cy.get('[name="forge_contact_url"]')
+      .invoke('val', url)
+      .trigger('input', { eventConstructor: 'InputEvent', inputType: 'insertFromPaste', data: url });
+
+    cy.get('.forge_contact_url').should('have.length', 1);
+    cy.get('[name="forge_contact_url"]').should('have.value', http_url);
+
+    cy.get('#swh-add-forge-contact-urls')
+      .invoke('val', urls12)
+      .trigger('input', { eventConstructor: 'InputEvent', inputType: 'insertFromPaste', data: urls12 });
+
+    cy.get('#swh-add-forge-contact-urls')
+      .then((el) => {
+        expect(el.value).to.equal(el.defaultValue);
+      });
+
+    cy.get('.forge_contact_url').should('have.length', 3)
+    cy.get('[name="forge_contact_url"]').should('have.length', 3)
+    cy.get('[name="forge_contact_url"]').eq(0).should('have.value', http_url);
+    cy.get('[name="forge_contact_url"]').eq(1).should('have.value', url1);
+    cy.get('[name="forge_contact_url"]').eq(2).should('have.value', url2);
+  });
+
   it('should show error message on conflict but allow updating details', function() {
     cy.task('db:add_forge_now:delete');
     cy.userLogin();

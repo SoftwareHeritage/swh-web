@@ -378,6 +378,12 @@ describe('Test add forge now request update', function() {
     const _email_ = `<${email}>`;
     const nameEmail = `${name_}${_email_}`;
 
+    const name0 = 'test user0 pasted';
+    const name0_ = `${name0} `;
+    const email0 = 'test0-pasted@example.org';
+    const _email0_ = `<${email0}>`;
+    const nameEmail0 = `${name0_}${_email0_}`;
+
     const name1 = 'test user1 added';
     const name1_ = `${name1} `;
     const email1 = 'test1-added@example.org';
@@ -396,10 +402,28 @@ describe('Test add forge now request update', function() {
     const _email3_ = `<${email3}>`;
     const nameEmail3 = `${name3_}${_email3_}`;
 
+    const name4 = 'test user4 pasted';
+    const name4_ = `${name4} `;
+    const email4 = 'test4-pasted@example.org';
+    const _email4_ = `<${email4}>`;
+    const nameEmail4 = `${name4_}${_email4_}`;
+
+    const name5 = 'test user5 pasted';
+    const name5_ = `${name5} `;
+    const email5 = 'test5-pasted@example.org';
+    const _email5_ = `<${email5}>`;
+    const nameEmail5 = `${name5_}${_email5_}`;
+
+    const nameEmails45 = `${nameEmail4}, ${nameEmail5}`;
+
     const forge_contact_url = requestData.forge_contact_url;
     const url = 'https://contact0-edited.example.com'
+    const url0 = 'https://contact0-pasted.example.com'
     const url1 = 'https://contact1-added.example.com';
     const url2 = 'https://contact2-deleted.example.com';
+    const url3 = 'https://contact3-pasted.example.org';
+    const url4 = 'https://contact4-pasted.example.org';
+    const urls34 = `${url3} ${url4}`;
 
     cy.get('.forge_contact_email').should('have.length', 1);
     cy.get('[name="forge_contact_name"]').should('have.length', 1).and('have.attr', 'type', 'hidden');
@@ -413,6 +437,14 @@ describe('Test add forge now request update', function() {
 
     cy.get('[name="forge_contact_name"]').first().typeVerify(name);
     cy.get('[name="forge_contact_email"]').first().typeVerify(email);
+
+    cy.get('[name="forge_contact_name"]').first()
+      .invoke('val', nameEmail0)
+      .trigger('input', { eventConstructor: 'InputEvent', inputType: 'insertFromPaste', data: nameEmail0 });
+
+    cy.get('.forge_contact_email').should('have.length', 1);
+    cy.get('[name="forge_contact_name"]').last().should('have.value', name0);
+    cy.get('[name="forge_contact_email"]').last().should('have.value', email0);
 
     cy.get('#add-contact-email').click();
 
@@ -439,6 +471,21 @@ describe('Test add forge now request update', function() {
     cy.get('[name="forge_contact_name"]').last().clear();
     cy.get('[name="forge_contact_email"]').last().typeVerify(email3);
 
+    cy.get('#add-contact-emails')
+      .invoke('val', nameEmails45)
+      .trigger('input', { eventConstructor: 'InputEvent', inputType: 'insertFromPaste', data: nameEmails45 });
+
+    cy.get('#add-contact-emails')
+      .then((el) => {
+        expect(el.value).to.equal(el.defaultValue);
+      });
+
+    cy.get('.forge_contact_email').should('have.length', 5);
+    cy.get('[name="forge_contact_name"]').eq(-2).should('have.value', name4);
+    cy.get('[name="forge_contact_email"]').eq(-2).should('have.value', email4);
+    cy.get('[name="forge_contact_name"]').last().should('have.value', name5);
+    cy.get('[name="forge_contact_email"]').last().should('have.value', email5);
+
     cy.get('.forge_contact_url').should('have.length', 1);
     cy.get('[name="forge_contact_url"]').should('have.length', 1).and('have.attr', 'type', 'hidden');
 
@@ -448,6 +495,13 @@ describe('Test add forge now request update', function() {
     cy.get('[name="forge_contact_url"]').should('have.length', 1).and('have.attr', 'type', 'url');
 
     cy.get('[name="forge_contact_url"]').first().typeVerify(url);
+
+    cy.get('[name="forge_contact_url"]').first()
+      .invoke('val', url0)
+      .trigger('input', { eventConstructor: 'InputEvent', inputType: 'insertFromPaste', data: url0 });
+
+    cy.get('.forge_contact_url').should('have.length', 1);
+    cy.get('[name="forge_contact_url"]').last().should('have.value', url0);
 
     cy.get('#add-contact-url').click();
 
@@ -465,21 +519,40 @@ describe('Test add forge now request update', function() {
 
     cy.get('.forge_contact_url').should('have.length', 2);
 
+    cy.get('#add-contact-urls')
+      .invoke('val', urls34)
+      .trigger('input', { eventConstructor: 'InputEvent', inputType: 'insertFromPaste', data: urls34 });
+
+    cy.get('#add-contact-urls')
+      .then((el) => {
+        expect(el.value).to.equal(el.defaultValue);
+      });
+
+    cy.get('.forge_contact_url').should('have.length', 4);
+    cy.get('[name="forge_contact_url"]').eq(-2).should('have.value', url3);
+    cy.get('[name="forge_contact_url"]').last().should('have.value', url4);
+
     const verifyContacts = () => {
 
       cy.get('#requestContacts')
         .should('not.contain', forge_contact_nameEmail)
-        .and('contain', nameEmail)
+        .and('not.contain', nameEmail)
+        .and('contain', nameEmail0)
         .and('contain', nameEmail1)
         .and('not.contain', nameEmail2)
         .and('contain', email3)
-        .and('not.contain', nameEmail3);
+        .and('not.contain', nameEmail3)
+        .and('contain', nameEmail4)
+        .and('contain', nameEmail5);
 
       cy.get('#requestContacts')
         .should('not.contain', forge_contact_url)
-        .and('contain', url)
+        .and('not.contain', url)
+        .and('contain', url0)
         .and('contain', url1)
-        .and('not.contain', url2);
+        .and('not.contain', url2)
+        .and('contain', url3)
+        .and('contain', url4);
 
     };
 

@@ -117,6 +117,18 @@ See top-level LICENSE file for more information
                 </button>
               </div>
               <div class="col-sm-3">
+                <input type="text"
+                       role="button"
+                       class="btn btn-sm btn-secondary w-100"
+                       id="add-contact-emails"
+                       value="+ @ emails"
+                       title="Paste contact emails"
+                       aria-label="Paste contact emails"
+                       onfocus="swh.add_forge_now.addForgeContactsFocus(this)"
+                       onclick="swh.add_forge_now.modAddContactEmailsClick(this)"
+                       oninput="swh.add_forge_now.modAddContactEmailsInput(event, this)">
+              </div>
+              <div class="col-sm-3">
                 <button type="button"
                         class="btn btn-sm btn-secondary w-100"
                         id="add-contact-url"
@@ -125,6 +137,18 @@ See top-level LICENSE file for more information
                         onclick="swh.add_forge_now.modAddContactURL()">
                   <i class="mdi mdi-fw mdi-link-plus" aria-hidden="true"></i> :// URL
                 </button>
+              </div>
+              <div class="col-sm-3">
+                <input type="text"
+                       role="button"
+                       class="btn btn-sm btn-secondary w-100"
+                       id="add-contact-urls"
+                       value="+ :// URLs"
+                       title="Paste contact URLs"
+                       aria-label="Paste contact URLs"
+                       onfocus="swh.add_forge_now.addForgeContactsFocus(this)"
+                       onclick="swh.add_forge_now.modAddContactURLsClick(this)"
+                       oninput="swh.add_forge_now.modAddContactURLsInput(event, this)">
               </div>
             </div>
           </div>

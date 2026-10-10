@@ -8,6 +8,8 @@
 import {csrfPost, getHumanReadableDate, handleFetchError} from 'utils/functions';
 import {
   announceFormChanges,
+  addForgeContactEmailsClick, addForgeContactEmailsInput,
+  addForgeContactURLsClick, addForgeContactURLsInput,
 } from './create-request';
 import requestHistoryItem from './add-request-history-item.ejs';
 import initialEmailTemplate from './forge-admin-email.ejs';
@@ -175,6 +177,14 @@ export function modEditContactEmail(el) {
   announceFormChanges('Replaced forge contact email with editor');
 }
 
+export async function modAddContactEmailsClick(el) {
+  addForgeContactEmailsClick(el, modAddContactEmail);
+}
+
+export function modAddContactEmailsInput(ev, el) {
+  addForgeContactEmailsInput(ev, el, modAddContactEmail, false);
+}
+
 export function modAddContactURL() {
   const contact = $(contactEditURL({url: ''}));
   $('#requestContacts').append(contact);
@@ -187,6 +197,14 @@ export function modEditContactURL(el) {
   const url = contact.find('input[name="forge_contact_url"]').val();
   contact.replaceWith(contactEditURL({url}));
   announceFormChanges('Replaced forge contact URL with editor');
+}
+
+export async function modAddContactURLsClick(el) {
+  addForgeContactURLsClick(el, modAddContactURL);
+}
+
+export function modAddContactURLsInput(ev, el) {
+  addForgeContactURLsInput(ev, el, modAddContactURL, false);
 }
 
 function contactForgeAdmin(event) {
