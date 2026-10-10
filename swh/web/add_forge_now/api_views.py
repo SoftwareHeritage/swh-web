@@ -20,7 +20,11 @@ from rest_framework import serializers
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from swh.web.add_forge_now.models import ForgeContactEmail, ForgeContactURL
+from swh.web.add_forge_now.models import (
+    ForgeContactEmail,
+    ForgeContactURL,
+    ForgeContactURLValidator,
+)
 from swh.web.add_forge_now.models import Request as AddForgeRequest
 from swh.web.add_forge_now.models import RequestActorRole as AddForgeNowRequestActorRole
 from swh.web.add_forge_now.models import RequestHistory as AddForgeNowRequestHistory
@@ -38,10 +42,14 @@ def _block_while_testing():
     pass
 
 
+class ForgeContactURLField(URLField):
+    default_validators = [ForgeContactURLValidator()]
+
+
 class AddForgeNowRequestForm(ModelForm):
     forge_contact_name = CharField(required=False)
     forge_contact_email = EmailField(required=False)
-    forge_contact_url = URLField(required=False)
+    forge_contact_url = ForgeContactURLField(required=False)
     forge_contact_comment = CharField(
         required=False,
     )

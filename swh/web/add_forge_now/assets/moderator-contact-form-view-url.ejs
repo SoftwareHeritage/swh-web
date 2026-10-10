@@ -7,7 +7,21 @@
 
 <div class="row mb-1 g-1 forge_contact_url">
   <div class="col-sm-10">
-    <small><a href="<%= url %>" target="_blank"><%= url %></a></small>
+    <small>
+      <a href="<%= url %>" target="_blank"><%= url %></a>
+      <% if (proxyURL) { %>
+        (
+          <%_ _%>
+            <a href="<%= proxyURL %>" target="_blank">
+              <%_ _%>
+                <i class="mdi mdi-fw mdi-web"
+                   aria-label="web proxy of URL"></i>
+              <%_ _%>
+            </a>
+          <%_ _%>
+        )
+      <% } %>
+    </small>
     <input type="hidden" name="forge_contact_url" value="<%= url %>">
   </div>
   <div class="col-sm-1">

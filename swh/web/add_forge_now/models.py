@@ -9,6 +9,7 @@ import enum
 from typing import Dict, List
 from urllib.parse import urlparse
 
+from django.core.validators import URLValidator
 from django.db import models
 
 from ..config import get_config
@@ -171,13 +172,26 @@ class ForgeContactEmail(models.Model):
         return f"{self.name} <{self.email}>" if self.name else self.email
 
 
+class ForgeContactURLValidator(URLValidator):
+    schemes = [
+        *URLValidator.schemes,
+        # https://wiki.archiveteam.org/index.php/SmolNet#Proxies
+        # https://portal.mozz.us/
+        *"gemini gopher finger spartan text nex scroll".split(),
+    ]
+
+
+class ForgeContactURLField(models.URLField):
+    default_validators = [ForgeContactURLValidator()]
+
+
 class ForgeContactURL(models.Model):
     request = models.ForeignKey(
         "Request",
         on_delete=models.DO_NOTHING,
         related_name="forge_contact_urls",
     )
-    url = models.URLField()
+    url = ForgeContactURLField()
 
     class Meta:
         app_label = APP_LABEL

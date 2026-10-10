@@ -424,6 +424,7 @@ describe('Test add forge now request update', function() {
     const url3 = 'https://contact3-pasted.example.org';
     const url4 = 'https://contact4-pasted.example.org';
     const urls34 = `${url3} ${url4}`;
+    const url5 = 'gemini://contact5-added.example.com';
 
     cy.get('.forge_contact_email').should('have.length', 1);
     cy.get('[name="forge_contact_name"]').should('have.length', 1).and('have.attr', 'type', 'hidden');
@@ -532,6 +533,12 @@ describe('Test add forge now request update', function() {
     cy.get('[name="forge_contact_url"]').eq(-2).should('have.value', url3);
     cy.get('[name="forge_contact_url"]').last().should('have.value', url4);
 
+    cy.get('#add-contact-url').click();
+
+    cy.get('.forge_contact_url').should('have.length', 5);
+
+    cy.get('[name="forge_contact_url"]').last().typeVerify(url5);
+
     const verifyContacts = () => {
 
       cy.get('#requestContacts')
@@ -552,7 +559,12 @@ describe('Test add forge now request update', function() {
         .and('contain', url1)
         .and('not.contain', url2)
         .and('contain', url3)
-        .and('contain', url4);
+        .and('contain', url4)
+        .and('contain', url5);
+
+       cy.get('#requestContacts')
+         .find('a[href^="https://portal.mozz.us/?url="]')
+         .should('have.length', 1);
 
     };
 

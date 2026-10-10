@@ -91,6 +91,16 @@ ADD_FORGE_DATA_FORGE_EMPTY_NAME: Dict = {
     "submitter_forward_username": True,
 }
 
+ADD_FORGE_DATA_FORGE_SMOLNET_URL: Dict = {
+    "forge_type": "stagit",
+    "forge_url": "https://stagit.smolnet.example.org/",
+    "forge_contact_name": "example.org admin",
+    "forge_contact_email": "admin@example.org",
+    "forge_contact_url": "gemini://gemini.example.org/contact",
+    "forge_contact_comment": "SmolNet forge admin contact URL",
+    "submitter_forward_username": True,
+}
+
 
 def inbound_email_for_pk(pk: int) -> str:
     """Check that the inbound email matches the one expected for the given pk"""
@@ -110,6 +120,7 @@ def inbound_email_for_pk(pk: int) -> str:
         ADD_FORGE_DATA_FORGE3,
         ADD_FORGE_DATA_FORGE4,
         ADD_FORGE_DATA_FORGE_EMPTY_NAME,
+        ADD_FORGE_DATA_FORGE_SMOLNET_URL,
     ],
 )
 def test_add_forge_request_create_success_post(

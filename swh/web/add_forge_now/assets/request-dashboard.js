@@ -5,7 +5,7 @@
  * See top-level LICENSE file for more information
  */
 
-import {csrfPost, getHumanReadableDate, handleFetchError} from 'utils/functions';
+import {csrfPost, getHumanReadableDate, handleFetchError, validateUrl} from 'utils/functions';
 import {
   announceFormChanges,
   addForgeContactEmailsClick, addForgeContactEmailsInput,
@@ -138,6 +138,22 @@ export function populateDecisionSelectOption(currentStatus, nextStatusesFor) {
   );
 }
 
+function proxy(url) {
+  if (url) {
+    // https://wiki.archiveteam.org/index.php/SmolNet#Proxies
+    // https://portal.mozz.us/
+    const mozzSchemes = 'gemini gopher finger spartan text nex scroll';
+    const mozzProtocols = mozzSchemes.split(' ').map((i) => `${i}:`);
+    const mozzProxiable = validateUrl(url, mozzProtocols);
+    if (mozzProxiable) {
+      // https://portal.mozz.us/about#proxy-links
+      const proxyURL = new URL('https://portal.mozz.us/');
+      proxyURL.searchParams.set('url', url);
+      return proxyURL.href;
+    }
+  }
+}
+
 function populateContacts(data) {
   const names = data.forge_contact_names;
   const emails = data.forge_contact_emails;
@@ -158,7 +174,9 @@ function populateContacts(data) {
   $('#contactForgeAdmin').attr('emailSubject', `Software Heritage archival notification for ${forgeRequest.forge_domain}`);
 
   const urls = data.forge_contact_urls;
-  const formURLs = urls.map((url) => contactViewURL({url}));
+  const proxyURLs = urls.map((url) => proxy(url));
+  const urlPairs = Array.from(Iterator.zip([urls, proxyURLs]));
+  const formURLs = urlPairs.map(([url, proxyURL]) => contactViewURL({url, proxyURL}));
   $('#requestContacts').append(formURLs);
 }
 
