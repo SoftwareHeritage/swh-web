@@ -395,6 +395,36 @@ describe('Test add-forge-request creation', function() {
       .should('contain', 'Pending');
   });
 
+  it('should accept IRC forge contact URLs', function() {
+    cy.userLogin();
+    cy.visit(this.addForgeNowUrl);
+    populateForm('cgit', 'https://cgit.irc.example.org/', 'test', 'test@example.com', 'ircs://irc.libera.chat/example', 'on', 'test comment');
+
+    cy.get('[name="forge_contact_url"]')
+      .siblings('.invalid-feedback')
+      .first()
+      .find('.add-formnovalidate')
+      .click();
+
+    submitForm(this);
+
+    cy.get('#userMessage')
+      .should('have.class', 'text-bg-success');
+
+    // click the link to the list in the form footer
+    cy.get('#swh-show-forge-add-requests-list').click();
+
+    cy.wait('@addForgeRequestsList');
+
+    cy.get('#add-forge-request-browse')
+      .should('be.visible')
+      .should('contain', 'cgit.irc.example.org');
+
+    cy.get('#add-forge-request-browse')
+      .should('be.visible')
+      .should('contain', 'Pending');
+  });
+
   it('should submit empty gitlab as suspended', function() {
     cy.userLogin();
     cy.visit(this.addForgeNowUrl);

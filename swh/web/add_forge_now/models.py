@@ -178,6 +178,10 @@ class ForgeContactURLValidator(URLValidator):
         # https://wiki.archiveteam.org/index.php/SmolNet#Proxies
         # https://portal.mozz.us/
         *"gemini gopher finger spartan text nex scroll".split(),
+        # https://en.wikipedia.org/wiki/IRC
+        # https://ircdocs.horse/specs/
+        # https://tools.ietf.org/html/draft-butcher-irc-url-04
+        *"irc ircs irc6".split(),
     ]
 
 

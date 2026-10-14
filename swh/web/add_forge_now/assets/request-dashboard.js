@@ -138,6 +138,21 @@ export function populateDecisionSelectOption(currentStatus, nextStatusesFor) {
   );
 }
 
+function parseIRCURL(ircURL) {
+  var [channel, nickname] = ['', ''];
+  if (ircURL.path) {
+    var path = ircURL.path;
+    path = path.startsWith('/') ? path.slice(1) : path;
+    const [target, ...params] = path.split(',');
+    if (['isnick', 'isuser'].some((param) => params.includes(param))) {
+      nickname = target;
+    } else {
+      channel = target.startsWith('#') ? target : `#${target}`;
+    }
+  }
+  return [channel, nickname];
+}
+
 function proxy(url) {
   if (url) {
     // https://wiki.archiveteam.org/index.php/SmolNet#Proxies
@@ -150,6 +165,46 @@ function proxy(url) {
       const proxyURL = new URL('https://portal.mozz.us/');
       proxyURL.searchParams.set('url', url);
       return proxyURL.href;
+    }
+
+    // https://en.wikipedia.org/wiki/IRC
+    // https://ircdocs.horse/specs/
+    // https://tools.ietf.org/html/draft-butcher-irc-url-04
+    const ircSchemes = 'irc ircs irc6';
+    const ircProtocols = ircSchemes.split(' ').map((i) => `${i}:`);
+    const ircURL = validateUrl(url, ircProtocols);
+    if (ircURL) {
+      var webURL;
+      const [channel] = parseIRCURL(ircURL);
+      if (ircURL.hostname === 'irc.libera.chat') {
+        // https://libera.chat/guides/webchat
+        webURL = new URL('https://web.libera.chat/');
+        if (channel) {
+          return `${webURL.href}${channel}`;
+        }
+      } else if (ircURL.hostname === 'irc.oftc.net') {
+        // https://www.oftc.net/WebChat/
+        webURL = new URL('https://webchat.oftc.net/');
+        if (channel) {
+          webURL.searchParams.set('channels', channel);
+        }
+      } else if (ircURL.hostname === 'irc.hackint.org') {
+        // https://www.hackint.org/webchat
+        // https://thelounge.chat/docs/guides/network-overrides
+        webURL = new URL('https://chat.hackint.org/');
+        if (channel) {
+          webURL.searchParams.set('channels', channel);
+        }
+      } else if (ircURL.hostname === 'irc.efnet.org') {
+        // https://www.efnet.org/#connect
+        webURL = new URL('https://chat.efnet.org/');
+        if (channel) {
+          return `${webURL.href}${channel}`;
+        }
+      }
+      if (webURL) {
+        return webURL.href;
+      }
     }
   }
 }
