@@ -5,14 +5,14 @@
  * See top-level LICENSE file for more information
  */
 
-function populateForm(type, url, contact, email, contact_url, consent, comment, add = true) {
+function populateForm(type, url, contact, email, contactUrl, consent, comment, add = true) {
   cy.get('#swh-input-forge-type').select(type);
   if (url) {
     cy.get('#swh-input-forge-url').clear().type(url);
   }
   if (add) {
     if (contact || email) cy.get('#swh-add-forge-contact-email').click();
-    if (contact_url) cy.get('#swh-add-forge-contact-url').click();
+    if (contactUrl) cy.get('#swh-add-forge-contact-url').click();
   }
   if (contact) {
     cy.get('[name="forge_contact_name"]').first().clear().type(contact);
@@ -20,8 +20,8 @@ function populateForm(type, url, contact, email, contact_url, consent, comment, 
   if (email) {
     cy.get('[name="forge_contact_email"]').first().clear().type(email);
   }
-  if (contact_url) {
-    cy.get('[name="forge_contact_url"]').first().clear().type(contact_url);
+  if (contactUrl) {
+    cy.get('[name="forge_contact_url"]').first().clear().type(contactUrl);
   }
   if (comment) {
     cy.get('#swh-input-forge-comment').clear().type(comment);
@@ -500,31 +500,31 @@ describe('Test add-forge-request creation', function() {
     cy.userLogin();
     cy.visit(this.addForgeNowUrl);
 
-    const name = "test name";
+    const name = 'test name';
     const name_ = `${name} `;
-    const email = "test@example.org";
+    const email = 'test@example.org';
     const _email_ = `<${email}>`;
     const nameEmail = `${name_}${_email_}`;
 
-    const name1 = "test1 name";
+    const name1 = 'test1 name';
     const name1_ = `${name1} `;
-    const email1 = "test1@example.org";
+    const email1 = 'test1@example.org';
     const _email1_ = `<${email1}>`;
     const nameEmail1 = `${name1_}${_email1_}`;
 
-    const name2 = "test2 name";
+    const name2 = 'test2 name';
     const name2_ = `${name2} `;
-    const email2 = "test2@example.org";
+    const email2 = 'test2@example.org';
     const _email2_ = `<${email2}>`;
     const nameEmail2 = `${name2_}${_email2_}`;
 
     const nameEmails12 = `${nameEmail1}, ${nameEmail2}`;
 
     const url = 'www.example.org/contact';
-    const http_url = `http://${url}`;
+    const httpUrl = `http://${url}`;
     const url1 = 'https://contact1.example.org/form';
     const url2 = 'https://contact2.example.org/form';
-    const urls12 = `${url1} ${url2}`
+    const urls12 = `${url1} ${url2}`;
 
     cy.get('.forge_contact_email').should('not.exist');
     cy.get('[name="forge_contact_name"]').should('not.exist');
@@ -538,7 +538,7 @@ describe('Test add-forge-request creation', function() {
 
     cy.get('[name="forge_contact_name"]')
       .invoke('val', nameEmail)
-      .trigger('input', { eventConstructor: 'InputEvent', inputType: 'insertFromPaste', data: nameEmail });
+      .trigger('input', {eventConstructor: 'InputEvent', inputType: 'insertFromPaste', data: nameEmail});
 
     cy.get('.forge_contact_email').should('have.length', 1);
     cy.get('[name="forge_contact_name"]').should('have.value', name);
@@ -546,7 +546,7 @@ describe('Test add-forge-request creation', function() {
 
     cy.get('#swh-add-forge-contact-emails')
       .invoke('val', nameEmails12)
-      .trigger('input', { eventConstructor: 'InputEvent', inputType: 'insertFromPaste', data: nameEmails12 });
+      .trigger('input', {eventConstructor: 'InputEvent', inputType: 'insertFromPaste', data: nameEmails12});
 
     cy.get('#swh-add-forge-contact-emails')
       .then((el) => {
@@ -571,23 +571,23 @@ describe('Test add-forge-request creation', function() {
 
     cy.get('[name="forge_contact_url"]')
       .invoke('val', url)
-      .trigger('input', { eventConstructor: 'InputEvent', inputType: 'insertFromPaste', data: url });
+      .trigger('input', {eventConstructor: 'InputEvent', inputType: 'insertFromPaste', data: url});
 
     cy.get('.forge_contact_url').should('have.length', 1);
-    cy.get('[name="forge_contact_url"]').should('have.value', http_url);
+    cy.get('[name="forge_contact_url"]').should('have.value', httpUrl);
 
     cy.get('#swh-add-forge-contact-urls')
       .invoke('val', urls12)
-      .trigger('input', { eventConstructor: 'InputEvent', inputType: 'insertFromPaste', data: urls12 });
+      .trigger('input', {eventConstructor: 'InputEvent', inputType: 'insertFromPaste', data: urls12});
 
     cy.get('#swh-add-forge-contact-urls')
       .then((el) => {
         expect(el.value).to.equal(el.defaultValue);
       });
 
-    cy.get('.forge_contact_url').should('have.length', 3)
-    cy.get('[name="forge_contact_url"]').should('have.length', 3)
-    cy.get('[name="forge_contact_url"]').eq(0).should('have.value', http_url);
+    cy.get('.forge_contact_url').should('have.length', 3);
+    cy.get('[name="forge_contact_url"]').should('have.length', 3);
+    cy.get('[name="forge_contact_url"]').eq(0).should('have.value', httpUrl);
     cy.get('[name="forge_contact_url"]').eq(1).should('have.value', url1);
     cy.get('[name="forge_contact_url"]').eq(2).should('have.value', url2);
   });
@@ -670,7 +670,7 @@ describe('Test add-forge-request creation', function() {
       cy.get('.history-item').first().find('.btn')
         .should('contain', 'From user (SUBMITTER) on ');
       cy.get('.history-item').first().find('pre')
-        .should('contain', 'test comment')
+        .should('contain', 'test comment');
 
       cy.get('.history-item').last().find('.btn')
         .should('contain', 'From user2 (USER) on ');
@@ -763,7 +763,7 @@ describe('Test add-forge-request creation', function() {
       onBeforeLoad(win) {
         // Accept invalid as hostname for this test
         win.swhAcceptDomains.push('invalid');
-      }
+      },
     });
 
     // email/URLs here pass frontend validation but not backend validation

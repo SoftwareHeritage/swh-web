@@ -338,7 +338,7 @@ describe('Test add forge now request update', function() {
 
       cy.get('#historyItem0')
         .find('a')
-        .click({ force: true });
+        .click({force: true});
 
       cy.get('.history-item').first().find('pre')
         .should('not.exist');
@@ -348,7 +348,7 @@ describe('Test add forge now request update', function() {
         .click();
 
       cy.get('.history-item').last().find('pre')
-        .should('contain', 'update comment')
+        .should('contain', 'update comment');
     });
   });
 
@@ -368,9 +368,9 @@ describe('Test add forge now request update', function() {
 
   it('should update the contacts after submit', function() {
 
-    const forge_contact_name_ = `${requestData.forge_contact_name} `;
-    const _forge_contact_email_ = `<${requestData.forge_contact_email}>`;
-    const forge_contact_nameEmail = `${forge_contact_name_}${_forge_contact_email_}`;
+    const forgeContactName = `${requestData.forge_contact_name} `;
+    const forgeContactEmail = `<${requestData.forge_contact_email}>`;
+    const forgeContactNameEmail = `${forgeContactName}${forgeContactEmail}`;
 
     const name = 'test user0 edited';
     const name_ = `${name} `;
@@ -416,9 +416,9 @@ describe('Test add forge now request update', function() {
 
     const nameEmails45 = `${nameEmail4}, ${nameEmail5}`;
 
-    const forge_contact_url = requestData.forge_contact_url;
-    const url = 'https://contact0-edited.example.com'
-    const url0 = 'https://contact0-pasted.example.com'
+    const forgeContactUrl = requestData.forge_contact_url;
+    const url = 'https://contact0-edited.example.com';
+    const url0 = 'https://contact0-pasted.example.com';
     const url1 = 'https://contact1-added.example.com';
     const url2 = 'https://contact2-deleted.example.com';
     const url3 = 'https://contact3-pasted.example.org';
@@ -442,7 +442,7 @@ describe('Test add forge now request update', function() {
 
     cy.get('[name="forge_contact_name"]').first()
       .invoke('val', nameEmail0)
-      .trigger('input', { eventConstructor: 'InputEvent', inputType: 'insertFromPaste', data: nameEmail0 });
+      .trigger('input', {eventConstructor: 'InputEvent', inputType: 'insertFromPaste', data: nameEmail0});
 
     cy.get('.forge_contact_email').should('have.length', 1);
     cy.get('[name="forge_contact_name"]').last().should('have.value', name0);
@@ -475,7 +475,7 @@ describe('Test add forge now request update', function() {
 
     cy.get('#add-contact-emails')
       .invoke('val', nameEmails45)
-      .trigger('input', { eventConstructor: 'InputEvent', inputType: 'insertFromPaste', data: nameEmails45 });
+      .trigger('input', {eventConstructor: 'InputEvent', inputType: 'insertFromPaste', data: nameEmails45});
 
     cy.get('#add-contact-emails')
       .then((el) => {
@@ -500,7 +500,7 @@ describe('Test add forge now request update', function() {
 
     cy.get('[name="forge_contact_url"]').first()
       .invoke('val', url0)
-      .trigger('input', { eventConstructor: 'InputEvent', inputType: 'insertFromPaste', data: url0 });
+      .trigger('input', {eventConstructor: 'InputEvent', inputType: 'insertFromPaste', data: url0});
 
     cy.get('.forge_contact_url').should('have.length', 1);
     cy.get('[name="forge_contact_url"]').last().should('have.value', url0);
@@ -523,7 +523,7 @@ describe('Test add forge now request update', function() {
 
     cy.get('#add-contact-urls')
       .invoke('val', urls34)
-      .trigger('input', { eventConstructor: 'InputEvent', inputType: 'insertFromPaste', data: urls34 });
+      .trigger('input', {eventConstructor: 'InputEvent', inputType: 'insertFromPaste', data: urls34});
 
     cy.get('#add-contact-urls')
       .then((el) => {
@@ -549,7 +549,7 @@ describe('Test add forge now request update', function() {
     const verifyContacts = () => {
 
       cy.get('#requestContacts')
-        .should('not.contain', forge_contact_nameEmail)
+        .should('not.contain', forgeContactNameEmail)
         .and('not.contain', nameEmail)
         .and('contain', nameEmail0)
         .and('contain', nameEmail1)
@@ -560,7 +560,7 @@ describe('Test add forge now request update', function() {
         .and('contain', nameEmail5);
 
       cy.get('#requestContacts')
-        .should('not.contain', forge_contact_url)
+        .should('not.contain', forgeContactUrl)
         .and('not.contain', url)
         .and('contain', url0)
         .and('contain', url1)
@@ -570,11 +570,11 @@ describe('Test add forge now request update', function() {
         .and('contain', url5)
         .and('contain', url6);
 
-       cy.get('#requestContacts')
+      cy.get('#requestContacts')
          .find('a[href^="https://portal.mozz.us/?url="]')
          .should('have.length', 1);
 
-       cy.get('#requestContacts')
+      cy.get('#requestContacts')
          .find('a[href^="https://web.libera.chat/"]')
          .should('have.length', 1);
 
